@@ -5,6 +5,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
+import CommunityEventSchedule from "@/components/CommunityEventSchedule";
 import CommunityEventStatusBadge from "@/components/CommunityEventStatusBadge";
 import CommunityPastEventCard from "@/components/CommunityPastEventCard";
 import {
@@ -38,7 +39,7 @@ export default function CommunityEvents() {
   }
 
   return (
-    <div className="space-y-ds-8 text-sm">
+    <div className="flex flex-col gap-ds-8 text-sm">
       <section aria-label="กิจกรรมแนะนำ" className="ds-card relative grid overflow-hidden sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="relative min-h-56 overflow-hidden">
           <Image src={featured.image} alt="" fill sizes="(min-width: 1101px) 38vw, (min-width: 640px) 50vw, 100vw" className="object-cover" />
@@ -145,6 +146,8 @@ export default function CommunityEvents() {
         </div>
       </section>
 
+      <CommunityEventSchedule className="xl:hidden" />
+
       <section id="community-past-events" aria-labelledby="community-past-events-heading" className="scroll-mt-[236px] space-y-ds-3">
         <div className="flex flex-wrap items-center justify-between gap-x-ds-4">
           <div>
@@ -157,9 +160,11 @@ export default function CommunityEvents() {
             ดูทั้งหมด <FontAwesomeIcon icon={faChevronRight} />
           </Link>
         </div>
-        <ul className="grid gap-ds-3 sm:grid-cols-3">
-          {pastEventPreview.map(event => (
-            <li key={event.slug}><CommunityPastEventCard event={event} /></li>
+        <ul className="grid gap-ds-3 md:grid-cols-3">
+          {pastEventPreview.map((event, index) => (
+            <li className={index === 0 ? undefined : "hidden md:list-item"} key={event.slug}>
+              <CommunityPastEventCard event={event} />
+            </li>
           ))}
         </ul>
       </section>

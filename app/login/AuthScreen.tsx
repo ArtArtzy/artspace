@@ -30,7 +30,7 @@ export default function AuthScreen({ forgot = false, source, home, registered = 
     event.preventDefault();
     if (forgot) setSent(true); else mockLogin();
   };
-  return <AuthShell source={source} home={home}>
+  return <AuthShell home={home} hideArtOnMobile={!forgot}>
           {source === "arnbook" && <p className={styles.destination}><span aria-hidden="true" /> เพื่อเข้าใช้งาน {brand}</p>}
           {registered && !forgot && <p role="status" className={styles.notice}>สมัครสมาชิกสำเร็จ พร้อมเริ่มเรื่องราวของคุณแล้ว</p>}
           <div className={styles.heading}>

@@ -1,13 +1,15 @@
-export const profileReviews = [
+import { withReviewedStoryCover } from "@/data/storyCovers";
+
+const reviewSamples = [
   { title: 'ราชันแห่งเงาธุลี', image: '/images/category-books/fantasy-01.webp', date: '12 ต.ค. 2026', body: 'โลกและระบบเวทมนตร์ทำมาดีมาก ตัวละครมีมิติและไม่น่าเบื่อเลย ยิ่งช่วงครึ่งหลังคือหักหลายตลบ อ่านรวดเดียวจนจบ เหมาะกับสายแฟนตาซีที่ชอบการเมือง การหักหลัง และปริศนาที่คาดไม่ถึงจริง ๆ' },
   { title: 'คดีในคืนที่ฝนไม่หยุด', image: '/images/book-photographs-rain.webp', date: '3 ต.ค. 2026', body: 'บรรยากาศดีมาก ลึกลับและชวนติดตามตลอดทั้งเรื่อง ชอบการปูเบาะแสที่เนียนและมีเหตุผล ทุกอย่างค่อย ๆ เผยออกมาอย่างน่าตื่นเต้น เป็นนิยายสืบสวนที่อ่านแล้ววางไม่ลงเลยค่ะ' },
 ];
-profileReviews.push(
+reviewSamples.push(
   { title: 'เรื่องของวันหัวใจ', image: '/images/book-lemon-days.webp', date: '28 ก.ย. 2026', body: 'อบอุ่นหัวใจมาก ตัวละครน่ารักทุกคน อ่านแล้วรู้สึกดีจริง ๆ เป็นเรื่องเล็ก ๆ ที่เติมรอยยิ้มให้วันธรรมดา' },
   { title: 'หอคอยท้องฟ้าแสนไกล', image: '/images/book-parallel-world.webp', date: '15 ก.ย. 2026', body: 'พล็อตน่าสนใจ โลกกว้างใหญ่และน่าติดตาม มีจุดที่อยากให้ขยายรายละเอียดอีกนิด แต่ภาพรวมอ่านเพลินมาก' },
 );
 
-profileReviews.push(
+reviewSamples.push(
   { title: 'บ้านหลังสุดท้าย', image: '/images/book-last-house.webp', date: '10 ก.ย. 2026', body: 'บรรยากาศลึกลับตั้งแต่หน้าแรก ชอบการเล่าเรื่องผ่านรายละเอียดเล็ก ๆ ในบ้าน ตอนเฉลยทำให้ต้องย้อนกลับไปอ่านใหม่อีกรอบ' },
   { title: 'เสียงสะท้อนในเมืองใหญ่', image: '/images/book-city-echoes.webp', date: '5 ก.ย. 2026', body: 'เล่าความโดดเดี่ยวของผู้คนได้ละเอียด อ่านแล้วรู้สึกเหมือนได้เดินไปตามถนนกับตัวละคร บางช่วงดำเนินเรื่องช้าแต่มีเสน่ห์มาก' },
   { title: 'ใต้แสงจันทร์สีเลือด', image: '/images/book-blood-moon.webp', date: '30 ส.ค. 2026', body: 'ฉากต่อสู้วาดได้มีพลังมาก ชอบการจัดช่องที่ทำให้อ่านต่อเนื่องและลุ้นไปด้วย อยากติดตามปมของตัวเอกในเล่มถัดไป' },
@@ -18,6 +20,7 @@ profileReviews.push(
   { title: 'คำอธิษฐานถึงดวงดาว', image: '/images/book-kissed-stars.webp', date: '1 ส.ค. 2026', body: 'ภาษาละมุนและเก็บอารมณ์ของตัวละครได้ดีมาก ความสัมพันธ์ในมุมใหม่นี้ทำให้ยิ่งรักตัวละครเดิม เป็นตอนจบที่ประทับใจ' },
 );
 
+export const profileReviews = reviewSamples.map(withReviewedStoryCover);
 export const profileReviewTotal = profileReviews.length;
 
 // Demo discussions: counts are derived from the actual comments displayed.

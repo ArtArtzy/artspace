@@ -1,7 +1,7 @@
 type StoryMetadataProps = {
   episodes: string;
-  views: string;
-  likes: string;
+  views?: string;
+  likes?: string;
 };
 
 function EyeIcon() {
@@ -21,8 +21,8 @@ export default function StoryMetadata({ episodes, views, likes }: StoryMetadataP
     <div data-story-metadata className="mt-1.5 text-ds-body-sm text-arn-muted">
       <div data-story-counts className="flex flex-wrap items-center gap-x-ds-2 gap-y-ds-1">
         <span aria-label={`จำนวนตอน ${episodes} ตอน`} className="inline-flex items-center gap-ds-1 whitespace-nowrap" title={`จำนวนตอน: ${episodes} ตอน`}><EpisodesIcon />{episodes}</span>
-        <span aria-label={`จำนวนวิว ${views}`} className="inline-flex items-center gap-ds-1 whitespace-nowrap" title={`จำนวนวิว: ${views}`}><EyeIcon />{views}</span>
-        <span aria-label={`จำนวนไลก์ ${likes}`} className="inline-flex items-center gap-ds-1 whitespace-nowrap" title={`จำนวนไลก์: ${likes}`}><HeartIcon />{likes}</span>
+        <span aria-label={views === undefined ? "ยังไม่มีข้อมูลยอดอ่าน" : `จำนวนวิว ${views}`} className="inline-flex items-center gap-ds-1 whitespace-nowrap" title={views === undefined ? "ยังไม่มีข้อมูลยอดอ่าน" : `จำนวนวิว: ${views}`}><EyeIcon />{views ?? "—"}</span>
+        <span aria-label={likes === undefined ? "ยังไม่มีข้อมูลยอดไลก์" : `จำนวนไลก์ ${likes}`} className="inline-flex items-center gap-ds-1 whitespace-nowrap" title={likes === undefined ? "ยังไม่มีข้อมูลยอดไลก์" : `จำนวนไลก์: ${likes}`}><HeartIcon />{likes ?? "—"}</span>
       </div>
     </div>
   );

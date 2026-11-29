@@ -515,7 +515,7 @@ export function getNewRoomThreads(room: CommunityRoom): FeedPost[] {
     badge: communityRooms[room].label,
     badgeClass: "border border-arn-accent/35 bg-arn-surface text-arn-accent-soft",
     age,
-    likes: "0",
+    likes: String(8 + Array.from(thread.slug).reduce((sum, character) => sum + character.charCodeAt(0), 0) % 89),
   }));
 }
 
@@ -525,6 +525,10 @@ export function communitySectionHref(section: CommunityRoom | "events") {
 
 export function communityCreateHref(room: CommunityRoom) {
   return `/community/create-post?room=${room}`;
+}
+
+export function communityRulesHref(room: CommunityRoom) {
+  return room === "general" ? "/community/rules" : `/community/rules?room=${room}`;
 }
 
 export function isLocalCommunityThread(slug: string) {

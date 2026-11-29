@@ -1,19 +1,25 @@
-import { faEye, faThumbtack } from "@fortawesome/free-solid-svg-icons";
+import { faEye, faMagnifyingGlass, faThumbtack } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import Form from "next/form";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { CommunityThreadHeartCount } from "@/components/CommunityHeartButton";
+import { CommunityThreadReplyCount } from "@/components/CommunityPostInteractions";
 import CommunityTagLinks from "@/components/CommunityTagLinks";
+import ContentReportButton from "@/components/ContentReportButton";
 import { getCommunityReplyCount } from "@/data/communityReplies";
 import { communityRooms, getNewRoomThreads, type CommunityRoom } from "@/data/communityRooms";
 import { cartoonFeaturedThreads, fanficFeaturedThreads, novelFeaturedThreadSlugs } from "@/data/readThreads";
-import { communityRoomHref, communityTagKey } from "@/data/communityTags";
+import { communityRoomHref, communitySearchMaxLength, communityTagKey, normalizeCommunitySearch } from "@/data/communityTags";
 import { communityThreadTime } from "@/data/communityThreadTime";
 import { communityPostPreview } from "@/data/communitySpoilers";
+import { metricValue } from "@/data/storyMetrics";
 
 export type FeedPost = {
   slug: string;
   user: string;
   avatar: string;
+  authorRole?: string;
   badge: string;
   badgeClass: string;
   age: string;
@@ -261,7 +267,7 @@ const reviewThreads: FeedPost[] = [
 
 const feedThreads = [...feedPosts, ...interestingThreads, ...reviewThreads];
 
-export const featuredThreadsByMode = {
+const featuredThreadsByMode = {
   novel: novelFeaturedThreadSlugs.flatMap((slug) => feedThreads.filter((post) => post.slug === slug)),
   fanfic: fanficFeaturedThreads,
   cartoon: cartoonFeaturedThreads,
@@ -289,10 +295,6 @@ export function findCommunityThreadRoom(slug: string) {
   return roomIds.find((room) => communityThreadsByRoom[room].some((post) => post.slug === slug));
 }
 
-function CommentIcon() {
-  return <svg aria-hidden="true" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M4 5.5h16v11H9l-5 3v-14Z" /></svg>;
-}
-
 const viewCountFormatter = new Intl.NumberFormat("th-TH");
 
 export function formatThreadViews(views = 0) {
@@ -304,20 +306,19 @@ export function ThreadMetrics({ post }: { post: FeedPost }) {
   const views = formatThreadViews(post.views);
 
   return (
-    <div className="flex flex-col items-end gap-1 text-ds-meta text-arn-muted sm:flex-row sm:items-center sm:gap-ds-3">
-      <span aria-label={`ความคิดเห็น ${replyCount}`} className="inline-flex items-center gap-1">
-        <CommentIcon />{replyCount}
-      </span>
+    <div className="flex flex-wrap items-center gap-x-ds-3 gap-y-ds-1 text-ds-meta text-arn-muted">
+      <CommunityThreadReplyCount slug={post.slug} initialCount={replyCount} />
       <span aria-label={`ยอดเข้าชม ${views}`} className="inline-flex items-center gap-1">
         <FontAwesomeIcon aria-hidden="true" className="h-4 w-4" icon={faEye} />{views}
       </span>
+      <CommunityThreadHeartCount slug={post.slug} count={metricValue(post.likes)} />
     </div>
   );
 }
 
-function RoomThreadRow({ post, room }: { post: FeedPost; room: CommunityRoom }) {
+function RoomThreadRow({ post, room, search }: { post: FeedPost; room: CommunityRoom; search: string }) {
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-ds-3 px-ds-4 py-ds-4">
+    <li className="grid gap-ds-3 px-ds-3 py-ds-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:px-ds-4">
       <div className="min-w-0 space-y-ds-2">
         <div>
           <h4 className="text-ds-body font-semibold">
@@ -325,44 +326,84 @@ function RoomThreadRow({ post, room }: { post: FeedPost; room: CommunityRoom }) 
           </h4>
           <p className="mt-ds-1 line-clamp-2 break-words text-ds-body-sm text-arn-muted">{communityPostPreview(post.body)}</p>
         </div>
-        <CommunityTagLinks room={room} tags={post.tags} />
+        <CommunityTagLinks room={room} search={search} tags={post.tags} />
         <p className="flex flex-wrap gap-x-ds-2 text-ds-meta text-arn-subtle">
           <span>{post.user}</span>
+          {post.authorRole && <span className="text-arn-accent-soft">{post.authorRole}</span>}
           <span>อัปเดตล่าสุด {communityThreadTime(post)}</span>
         </p>
       </div>
-      <ThreadMetrics post={post} />
+      <div className="flex flex-wrap items-center justify-between gap-ds-2 sm:flex-col sm:items-end">
+        <ThreadMetrics post={post} />
+        <ContentReportButton compact target={{ kind: "thread", id: post.slug, context: post.title }} />
+      </div>
     </li>
   );
 }
 
 const roomPageSize = 10;
 
-export default function CommunityFeed({ room, posts = communityThreadsByRoom[room], tag = "", page = 1, headerAction }: { room: CommunityRoom; posts?: FeedPost[]; tag?: string; page?: number; headerAction?: ReactNode }) {
-  const { label, description, pinnedThreadSlugs } = communityRooms[room];
-  const pinnedSlugs = new Set<string>(pinnedThreadSlugs);
+export function groupCommunityRoomThreads(room: CommunityRoom, posts: FeedPost[]) {
+  const pinnedSlugs = new Set<string>(communityRooms[room].pinnedThreadSlugs);
+  return {
+    pinned: posts.filter((post) => pinnedSlugs.has(post.slug)),
+    regular: posts.filter((post) => !pinnedSlugs.has(post.slug)),
+  };
+}
+
+export default function CommunityFeed({ room, posts = communityThreadsByRoom[room], tag = "", search = "", page = 1, headerAction, beforeThreads }: { room: CommunityRoom; posts?: FeedPost[]; tag?: string; search?: string; page?: number; headerAction?: ReactNode; beforeThreads?: ReactNode }) {
+  const { label, description } = communityRooms[room];
   const tagKey = communityTagKey(tag);
-  const matchingPosts = posts.filter((post) => !tagKey || post.tags.some((value) => communityTagKey(value) === tagKey));
-  const shownPins = matchingPosts.filter((post) => pinnedSlugs.has(post.slug));
-  const filteredPosts = matchingPosts.filter((post) => !pinnedSlugs.has(post.slug));
+  const searchKey = search.toLowerCase();
+  const searchTagKey = searchKey.replace(/^#+\s*/, "");
+  const matchingPosts = posts.filter((post) => {
+    if (tagKey && !post.tags.some((value) => communityTagKey(value) === tagKey)) return false;
+    return !searchKey || [post.title, communityPostPreview(post.body), post.user]
+      .some((field) => normalizeCommunitySearch(field).toLowerCase().includes(searchKey))
+      || (searchTagKey !== "" && post.tags.some((value) => communityTagKey(value).includes(searchTagKey)));
+  });
+  const { pinned: shownPins, regular: filteredPosts } = groupCommunityRoomThreads(room, matchingPosts);
   const pageCount = Math.max(1, Math.ceil(filteredPosts.length / roomPageSize));
   const currentPage = Math.min(page, pageCount);
   const shownPosts = filteredPosts.slice((currentPage - 1) * roomPageSize, currentPage * roomPageSize);
 
   return (
-    <section aria-labelledby="community-feed-title" className="min-w-0 space-y-ds-6">
+    <section aria-labelledby="community-feed-title" className="flex min-w-0 flex-col gap-ds-6">
       <header>
-        <div className="flex items-center justify-between gap-ds-3">
+        <div className="flex flex-wrap items-start justify-between gap-ds-3">
           <div className="min-w-0">
             <h2 className="text-ds-h2" id="community-feed-title">{label}</h2>
             <p className="mt-ds-1 text-ds-body-sm text-arn-muted">{description}</p>
           </div>
           {headerAction}
         </div>
-        {tag && (
+        <Form action={communityRoomHref("general")} aria-label="ค้นหากระทู้ในห้อง" className="mt-ds-4 flex gap-ds-2" role="search">
+          {room !== "general" && <input name="section" type="hidden" value={room} />}
+          {tag && <input name="tag" type="hidden" value={tag} />}
+          <input
+            aria-label="ค้นหากระทู้"
+            className="ds-input h-11 min-w-0 flex-1 px-ds-3 text-ds-body placeholder:text-arn-muted"
+            defaultValue={search}
+            key={`${room}:${search}`}
+            maxLength={communitySearchMaxLength}
+            name="q"
+            placeholder="ค้นหาหัวข้อ เนื้อหา ผู้โพสต์ หรือแท็ก"
+            type="search"
+          />
+          <button className="ds-button-primary h-11 shrink-0 gap-ds-2 px-ds-3" type="submit">
+            <FontAwesomeIcon aria-hidden="true" className="h-4 w-4" icon={faMagnifyingGlass} />
+            ค้นหา
+          </button>
+        </Form>
+        {(tag || search) && (
           <div className="mt-ds-3 flex flex-wrap items-center gap-ds-2 text-ds-body-sm">
-            <span className="text-arn-accent-soft">แท็ก #{tag}</span>
-            <Link className="ds-button-secondary px-ds-3" href={communityRoomHref(room)}>ล้างตัวกรอง</Link>
+            {tag && (
+              <>
+                <span className="break-all text-arn-accent-soft">แท็ก #{tag}</span>
+                <Link className="ds-button-secondary px-ds-3" href={communityRoomHref(room, { search })}>ล้างแท็ก</Link>
+              </>
+            )}
+            {search && <Link className="ds-button-secondary px-ds-3" href={communityRoomHref(room, { tag })}>ล้างการค้นหา</Link>}
           </div>
         )}
       </header>
@@ -373,35 +414,38 @@ export default function CommunityFeed({ room, posts = communityThreadsByRoom[roo
             กระทู้ปักหมุด
           </h3>
           <ul className="divide-y divide-arn-border">
-            {shownPins.map((post) => <RoomThreadRow key={post.slug} post={post} room={room} />)}
+            {shownPins.map((post) => <RoomThreadRow key={post.slug} post={post} room={room} search={search} />)}
           </ul>
         </section>
       )}
-      <section aria-labelledby="community-room-threads-title" className="ds-section">
-        <h3 className="border-b border-arn-border px-ds-4 py-ds-3 text-ds-h3" id="community-room-threads-title">{room === "general" ? "กระทู้ทั่วไป" : "กระทู้ในห้อง"}</h3>
-        {shownPosts.length ? (
-          <ul className="divide-y divide-arn-border">
-            {shownPosts.map((post) => <RoomThreadRow key={post.slug} post={post} room={room} />)}
-          </ul>
-        ) : (
-          <p className="p-ds-4 text-ds-body-sm text-arn-muted">ไม่พบกระทู้{tag ? `ในแท็ก #${tag}` : "ในห้องนี้"}</p>
-        )}
-        {pageCount > 1 && (
-          <nav aria-label="หน้ารายการกระทู้" className="flex flex-wrap justify-center gap-ds-2 border-t border-arn-border px-ds-4 py-ds-3">
-            {Array.from({ length: pageCount }, (_, index) => index + 1).map((number) => (
-              <Link
-                aria-current={currentPage === number ? "page" : undefined}
-                aria-label={`หน้า ${number}`}
-                className={`min-w-10 px-ds-2 ${currentPage === number ? "ds-button-primary" : "ds-button-secondary"}`}
-                href={communityRoomHref(room, { tag, page: number })}
-                key={number}
-              >
-                {number}
-              </Link>
-            ))}
-          </nav>
-        )}
-      </section>
+      {beforeThreads}
+      {(shownPosts.length > 0 || shownPins.length === 0 || !(tag || search)) && (
+        <section aria-labelledby="community-room-threads-title" className="ds-section">
+          <h3 className="border-b border-arn-border px-ds-4 py-ds-3 text-ds-h3" id="community-room-threads-title">{room === "general" ? "กระทู้ทั่วไป" : "กระทู้ในห้อง"}</h3>
+          {shownPosts.length ? (
+            <ul className="divide-y divide-arn-border">
+              {shownPosts.map((post) => <RoomThreadRow key={post.slug} post={post} room={room} search={search} />)}
+            </ul>
+          ) : (
+            <p className="p-ds-4 text-ds-body-sm text-arn-muted">{search ? "ไม่พบกระทู้ที่ตรงกับการค้นหา" : tag ? `ไม่พบกระทู้ในแท็ก #${tag}` : "ไม่พบกระทู้ในห้องนี้"}</p>
+          )}
+          {pageCount > 1 && (
+            <nav aria-label="หน้ารายการกระทู้" className="flex flex-wrap justify-center gap-ds-2 border-t border-arn-border px-ds-4 py-ds-3">
+              {Array.from({ length: pageCount }, (_, index) => index + 1).map((number) => (
+                <Link
+                  aria-current={currentPage === number ? "page" : undefined}
+                  aria-label={`หน้า ${number}`}
+                  className={`min-w-10 px-ds-2 ${currentPage === number ? "ds-button-primary" : "ds-button-secondary"}`}
+                  href={communityRoomHref(room, { tag, search, page: number })}
+                  key={number}
+                >
+                  {number}
+                </Link>
+              ))}
+            </nav>
+          )}
+        </section>
+      )}
     </section>
   );
 }

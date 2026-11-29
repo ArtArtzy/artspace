@@ -1,21 +1,18 @@
-import Link from "next/link";
+import CompactPageHeader from "@/components/CompactPageHeader";
 import Footer from "@/components/Footer";
-import { WriterGrid } from "@/components/CommunitySection";
-import TopMenu from "@/components/TopMenu";
-import styles from "@/app/GuestHome.module.css";
+import WriterDirectory from "./WriterDirectory";
+
+const title = "นักเขียนแนะนำ";
 
 export default function WritersPage() {
   return (
-    <main data-home-page className={`ds-page-shell min-h-screen pt-[82px] ${styles.memberPage}`}>
-      <TopMenu fixed initialLoggedIn={false} showMobileMenu />
-      <section className="mx-auto max-w-[1400px] px-ds-4 py-ds-8 md:px-ds-6" aria-labelledby="writers-title">
-        <Link className="ds-button-secondary inline-flex min-h-11 items-center px-ds-4 text-ds-body-sm" href="/#writers">
-          <span aria-hidden="true">←</span> กลับหน้าหลัก
-        </Link>
-        <h1 className="mb-ds-6 mt-ds-4 text-ds-h2 md:text-ds-h1" id="writers-title">นักเขียนแนะนำ</h1>
-        <WriterGrid showAll />
-      </section>
+    <div className="ds-page-shell min-h-screen">
+      <CompactPageHeader backHref="/#writers" backLabel="กลับหน้าหลัก" brandHref="/" context="หน้ารวมนักเขียน" title={title} sticky />
+      <main className="mx-auto max-w-[1400px] px-ds-4 py-ds-8 md:px-ds-6" aria-labelledby="writers-title">
+        <h1 className="mb-ds-6 scroll-mt-24 text-ds-h2 md:text-ds-h1" id="writers-title">{title}</h1>
+        <WriterDirectory />
+      </main>
       <Footer responsive />
-    </main>
+    </div>
   );
 }

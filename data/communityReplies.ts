@@ -560,19 +560,21 @@ export function getCommunityReplyCount(slug: string) {
 }
 
 export function getCommunityReplies(slug: string) {
-  const firstAuthor = Array.from(slug).reduce((total, character) => total + character.charCodeAt(0), 0);
+  const slugSeed = Array.from(slug).reduce((total, character) => total + character.charCodeAt(0), 0);
   const comments = getReplyBodies(slug);
 
   return comments.map((seed, index) => {
     const id = `comment-${index + 1}`;
     return {
       id,
-      author: replyAuthors[(firstAuthor + index) % replyAuthors.length],
+      author: replyAuthors[(slugSeed + index) % replyAuthors.length],
       body: typeof seed === "string" ? seed : seed.body,
+      likes: 3 + (slugSeed + index * 11) % 26,
       reply: typeof seed === "string" ? undefined : {
         id: `${id}-reply-1`,
-        author: replyAuthors[(firstAuthor + comments.length + index) % replyAuthors.length],
+        author: replyAuthors[(slugSeed + comments.length + index) % replyAuthors.length],
         body: seed.reply,
+        likes: 1 + (slugSeed + index * 5) % 12,
       },
     };
   });

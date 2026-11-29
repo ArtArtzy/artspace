@@ -1,0 +1,25 @@
+.document { min-width: 0; overflow-wrap: anywhere; color: var(--arn-color-text-muted); line-height: 1.75; }
+.document :is(p, div, ul, ol, h3, h4) + :is(p, div, ul, ol, h3, h4) { margin-top: 12px; }
+.document :is(h3, h4) { color: var(--arn-color-text-primary); font-weight: 600; }
+.document h3 { font-size: 18px; }
+.document :is(ul, ol) { padding-inline-start: 24px; }
+.document ul { list-style: disc; }
+.document ol { list-style: decimal; }
+.document img { display: block; width: auto; height: auto; max-width: 100%; max-height: 384px; margin: 16px auto; border-radius: 8px; object-fit: contain; }
+.editor { min-height: min(300px, 45dvh); padding: 24px; border: 1px solid var(--arn-color-border); border-radius: 8px; background: var(--arn-color-surface-raised); color: var(--arn-color-text-primary); }
+.editor:focus-visible, .editor img[data-selected] { outline: 2px solid var(--arn-color-accent); outline-offset: 3px; }
+.editor:empty::before { content: "เริ่มเขียนแนะนำตัว…"; color: var(--arn-color-text-subtle); pointer-events: none; }
+.editor img { cursor: pointer; }
+.synopsis { color: var(--arn-color-text-primary); font-size: 15px; line-height: 1.85; }
+.synopsis.editor:empty::before { content: "เริ่มเขียนเรื่องย่อ…"; }
+.synopsis :is(p, div, ul, ol, h3, h4, blockquote) + :is(p, div, ul, ol, h3, h4, blockquote) { margin-top: 16px; }
+.synopsis h3 { font-size: 24px; }
+.synopsis h4 { font-size: 18px; }
+.synopsis blockquote { border-inline-start: 3px solid var(--arn-color-border-strong); padding-inline-start: 16px; color: var(--arn-color-text-muted); }
+.synopsis a { color: var(--arn-color-accent-soft); text-decoration: underline; text-underline-offset: 3px; }
+.synopsis font[size="2"] { font-size: 13px; }
+.synopsis font[size="3"] { font-size: 15px; }
+.synopsis font[size="4"] { font-size: 18px; }
+.synopsis font[size="5"] { font-size: 24px; }
+.synopsis font[size="6"] { font-size: 32px; }
+@media (max-width: 640px) { .editor { padding: 12px; } }

@@ -1,31 +1,19 @@
 code,name,url,trigger,status
-SEARCH-001,หน้าผลการค้นหา,/search?q=:query,กด Enter หลังพิมพ์ข้อความในช่องค้นหา,ยังไม่ได้ทำ
 NOTIFICATIONS-LIST-001,หน้าการแจ้งเตือนทั้งหมด,/notifications,กดอ่านทั้งหมดในเมนูกระดิ่ง,ยังไม่ได้ทำ
 NOTIFICATION-ITEM-001,หน้ารายละเอียดการแจ้งเตือน,/notifications/:id,กดรายการ Notification ในเมนูกระดิ่ง,ยังไม่ได้ทำ
 PROFILE-001,หน้าจัดการโปรไฟล์ของฉัน,/profile,กด Block โปรไฟล์ของฉันในเมนู Profile,ยังไม่ได้ทำ
-FOLLOWING-001,หน้าจัดการการติดตาม,/following,กดกำลังติดตามในเมนู Profile,ยังไม่ได้ทำ
-VERIFY-IDENTITY-001,หน้ายืนยันตัวตน,/verify-identity,ปุ่มยืนยันตัวตนเพิ่มใน Popup เลือกหมวดที่คุณสนใจ,ยังไม่ได้ทำ
 READ-TAG-MANAGE-NOVEL-001,หน้าจัดการแท็กนิยาย,/read?tag-settings=manage,จัดการแท็กที่คุณสนใจใน Sidebar นิยาย,ยังไม่ได้ทำ
 READ-TAG-MANAGE-FANFIC-001,หน้าจัดการแท็กแฟนฟิค,/read/fanfic?tag-settings=manage,จัดการแท็กที่คุณสนใจใน Sidebar แฟนฟิค,ยังไม่ได้ทำ
 READ-TAG-MANAGE-CARTOON-001,หน้าจัดการแท็กการ์ตูน,/read/cartoon?tag-settings=manage,จัดการแท็กที่คุณสนใจใน Sidebar การ์ตูน,ยังไม่ได้ทำ
 READ-TAG-NOVEL-001,หน้ารวมเรื่องตามแท็กนิยาย,/read?tag=:tag,กดแท็กใน Sidebar นิยาย,ยังไม่ได้ทำ
 READ-TAG-FANFIC-001,หน้ารวมเรื่องตามแท็กแฟนฟิค,/read/fanfic?tag=:tag,กดแท็กใน Sidebar แฟนฟิค,ยังไม่ได้ทำ
 READ-TAG-CARTOON-001,หน้ารวมเรื่องตามแท็กการ์ตูน,/read/cartoon?tag=:tag,กดแท็กใน Sidebar การ์ตูน,ยังไม่ได้ทำ
-READ-BOOKSHELF-001,ชั้นหนังสือของคุณ,/read?bookshelf=all,ดูทั้งหมดใน Sidebar หรือชั้นหนังสือของฉันใน Profile,ยังไม่ได้ทำ
+WALLET-001,กระเป๋าเหรียญ,/wallet,เลือกกระเป๋าเหรียญในเมนูโปรไฟล์,ยังไม่ได้ทำ
 HOME-CONTINUE-001,หน้ารวมเรื่องอ่านต่อ,/read?category=อ่านต่อ,ดูทั้งหมดใน Section อ่านต่อจากที่ค้างไว้ หน้าแรก,ยังไม่ได้ทำ
 HOME-FOLLOWING-001,หน้ารวมเรื่องจากที่ติดตาม,/read?category=จากที่ติดตาม,ดูทั้งหมดในทุก Section จากที่ติดตาม หน้าแรก,ยังไม่ได้ทำ
 HOME-COMPLETED-REVIEWS-001,หน้ารวมเรื่องที่รอรีวิวจากคุณ,/read?section=completed-reviews,ดูทั้งหมดใน Sidebar รอรีวิวจากคุณ หน้าแรก,ยังไม่ได้ทำ
 HOME-COMPLETED-FOLLOWING-001,หน้ารวมเรื่องจบที่คุณติดตาม,/read?section=completed-following,ดูทั้งหมดใน Sidebar เรื่องจบที่คุณติดตาม หน้าแรก,ยังไม่ได้ทำ
 HOME-NEW-EPISODES-001,หน้ารวมตอนใหม่,/read?section=new-episodes,ดูทั้งหมดใน Sidebar มีตอนใหม่ หน้าแรก,ยังไม่ได้ทำ
-WRITER-PROFILE-001,หน้าโปรไฟล์นักเขียน,/writers/:slug,กดการ์ดนักเขียนใน Section นักเขียนแนะนำ,ยังไม่ได้ทำ
-FOOTER-ABOUT-001,หน้าเกี่ยวกับ ARN SPACE,/about,Footer: ARN SPACE,ยังไม่ได้ทำ
-FOOTER-VISION-001,หน้าวิสัยทัศน์,/vision,Footer: วิสัยทัศน์,ยังไม่ได้ทำ
-FOOTER-CAREERS-001,หน้าร่วมงานกับเรา,/careers,Footer: ร่วมงานกับเรา,ยังไม่ได้ทำ
-FOOTER-GUIDE-001,หน้าคู่มือการใช้งาน,/help/guide,Footer: คู่มือการใช้งาน,ยังไม่ได้ทำ
-FOOTER-RULES-001,หน้ากฎและข้อตกลง,/rules,Footer: กฎและข้อตกลง,ยังไม่ได้ทำ
-FOOTER-HELP-001,หน้าศูนย์ช่วยเหลือ,/help,Footer: ศูนย์ช่วยเหลือ,ยังไม่ได้ทำ
-FOOTER-CONTACT-001,หน้าติดต่อเรา,/contact,Footer: ติดต่อเรา,ยังไม่ได้ทำ
-SOCIAL-LINK-001,หน้าลิงก์โซเชียลของ ARN SPACE,/social/:network,ไอคอน Social ใน Footer,ยังไม่ได้ทำ
 COMMUNITY-EVENTS-LIST-001,หน้ารวมกิจกรรมชุมชน,/community/events,ดูรายละเอียดหรือดูทั้งหมดของกิจกรรม,ยังไม่ได้ทำ
 COMMUNITY-EVENT-RULES-001,หน้ากติกาการเข้าร่วมกิจกรรม,/community/events/rules,ดูรายละเอียดกติกาการเข้าร่วมกิจกรรม,ยังไม่ได้ทำ
 COMMUNITY-EVENT-001,หน้ารายละเอียดกิจกรรมชุมชน,/community/events/:slug,ปุ่มเข้าร่วม/ดูรายละเอียดกิจกรรม หรือกิจกรรมใน Sidebar,ยังไม่ได้ทำ

@@ -8,10 +8,17 @@ export function communityTagKey(tag: string) {
   return normalizeCommunityTag(tag).toLowerCase();
 }
 
-export function communityRoomHref(room: CommunityRoom, { tag, page }: { tag?: string; page?: number } = {}) {
+export const communitySearchMaxLength = 120;
+
+export function normalizeCommunitySearch(value: string) {
+  return value.trim().replace(/\s+/g, " ").normalize("NFC");
+}
+
+export function communityRoomHref(room: CommunityRoom, { tag, page, search }: { tag?: string; page?: number; search?: string } = {}) {
   const params = new URLSearchParams();
   if (room !== "general") params.set("section", room);
   if (tag) params.set("tag", tag);
+  if (search) params.set("q", search);
   if (page && page > 1) params.set("page", String(page));
   const query = params.toString();
   return `/community${query ? `?${query}` : ""}#community-room-content`;

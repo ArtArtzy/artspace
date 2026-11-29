@@ -17,7 +17,7 @@ export default function ReadLoading() {
       {isEpisode ? (
         <CompactPageHeader backHref="/" backLabel="กลับหน้าหลัก" context="อ่านเรื่อง" title="กำลังโหลด" />
       ) : (
-        <TopMenu fixed initialLoggedIn={false} showMobileMenu />
+        <TopMenu fixed initialLoggedIn={false} />
       )}
       <div
         className="mx-auto max-w-[1400px] px-8 py-12"

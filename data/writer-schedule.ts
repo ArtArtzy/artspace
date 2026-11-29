@@ -1,8 +1,10 @@
+import { withWriterProjectCover } from "@/data/storyCovers";
+
 export type ScheduleStatus = "ready" | "scheduled" | "draft" | "published" | "cancelled";
 export type Publication = { id: string; project: string; chapter: number; title: string; date: string; time: string; status: ScheduleStatus; access: "public" | "members"; views: number; comments: number; updatedAt?: string };
 export const scheduleToday = "2026-10-04";
 export const scheduleStatuses: Record<ScheduleStatus, string> = { ready: "รอตั้งเวลา", scheduled: "กำหนดเผยแพร่", draft: "ร่างอยู่", published: "เผยแพร่แล้ว", cancelled: "ยกเลิก" };
-export const scheduleProjects = [
+const scheduleProjectSamples = [
   { id: "moon", title: "จันทร์เหนือวังหลวง", cover: "/images/category-books/china-01.webp", tone: "green" },
   { id: "sky", title: "Sky of Tomorrow", cover: "/images/book-sky-tomorrow.webp", tone: "violet" },
   { id: "rain", title: "ภาพถ่ายในสายฝน", cover: "/images/book-photographs-rain.webp", tone: "gold" },
@@ -15,6 +17,7 @@ export const scheduleProjects = [
   { id: "winter", title: "ปลายทางของฤดูหนาว", cover: "/images/book-sky-tomorrow.webp", tone: "violet" },
   { id: "city", title: "เสียงในความว่างเปล่า", cover: "/images/book-city-echoes.webp", tone: "blue" },
 ] as const;
+export const scheduleProjects = scheduleProjectSamples.map(withWriterProjectCover);
 export const initialPublications: Publication[] = [
   { id: "p1", project: "moon", chapter: 32, title: "เมื่อดอกเหมยผลิบาน", date: "2026-09-28", time: "20:00", status: "published", access: "public", views: 32400, comments: 48 },
   { id: "p2", project: "sky", chapter: 18, title: "ใต้ฟ้าเดียวกัน", date: "2026-10-01", time: "19:00", status: "published", access: "public", views: 18600, comments: 36 },
@@ -65,3 +68,21 @@ export function parseDay(value: string) { return new Date(`${value}T12:00:00Z`);
 export function dayKey(value: Date) { return value.toISOString().slice(0, 10); }
 export function addDays(value: string, days: number) { const date = parseDay(value); date.setUTCDate(date.getUTCDate() + days); return dayKey(date); }
 export function scheduleDate(value: string, monthOnly = false) { return new Intl.DateTimeFormat("th-TH-u-ca-gregory", { ...(monthOnly ? {} : { day: "numeric" as const }), month: monthOnly ? "long" : "short", year: "numeric", timeZone: "UTC" }).format(parseDay(value)); }
+
+const thaiDay = new Intl.DateTimeFormat("th-TH", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const thaiMonth = new Intl.DateTimeFormat("th-TH", { month: "long", year: "numeric", timeZone: "UTC" });
+
+export function scheduleBuddhistDate(value: string, monthOnly = false) {
+  return (monthOnly ? thaiMonth : thaiDay).format(parseDay(value));
+}
+
+export function shiftScheduleMonth(month: string, offset: number) {
+  const date = parseDay(month);
+  return dayKey(new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + offset, 1)));
+}
+
+export function scheduleMonthDays(month: string) {
+  const firstWeekday = parseDay(month).getUTCDay();
+  const lastDay = parseDay(addDays(shiftScheduleMonth(month, 1), -1)).getUTCDate();
+  return Array.from({ length: Math.ceil((firstWeekday + lastDay) / 7) * 7 }, (_, index) => addDays(month, index - firstWeekday));
+}

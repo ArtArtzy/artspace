@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { ReadModeId } from "@/components/ReadSubMenu";
 import { getCatalogBookOrFallback } from "@/data/novelDetails";
-import { readReadingHistory, readingHistoryChangedEvent, readingHistoryKey, sampleReadingHistory } from "@/data/readingHistory";
+import { getSampleReadingHistory, readReadingHistory, subscribeReadingHistory } from "@/data/readingHistory";
 
 function toBooks(history: ReturnType<typeof readReadingHistory>) {
   return history.map(({ title, openedTitle, mode, episode }) => ({
@@ -13,27 +14,15 @@ function toBooks(history: ReturnType<typeof readReadingHistory>) {
   }));
 }
 
-const sampleBooks = toBooks(sampleReadingHistory);
-
-export default function useReadingHistory(enabled = true) {
-  const [books, setBooks] = useState(sampleBooks);
+export default function useReadingHistory(enabled = true, mode?: ReadModeId) {
+  const [books, setBooks] = useState(() => toBooks(getSampleReadingHistory(mode)));
 
   useEffect(() => {
     if (!enabled) return;
-    const sync = () => setBooks(toBooks(readReadingHistory()));
-    const syncFromStorage = (event: StorageEvent) => {
-      if (event.key === readingHistoryKey || event.key === null) sync();
-    };
-    window.addEventListener("storage", syncFromStorage);
-    window.addEventListener(readingHistoryChangedEvent, sync);
-    window.addEventListener("pageshow", sync);
+    const sync = () => setBooks(toBooks(readReadingHistory(mode)));
     sync();
-    return () => {
-      window.removeEventListener("storage", syncFromStorage);
-      window.removeEventListener(readingHistoryChangedEvent, sync);
-      window.removeEventListener("pageshow", sync);
-    };
-  }, [enabled]);
+    return subscribeReadingHistory(sync);
+  }, [enabled, mode]);
 
   return books;
 }

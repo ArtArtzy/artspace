@@ -2,22 +2,34 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { homeRecommendedWriters } from "@/components/writerData";
+import { featuredWriterAccounts, writerAccounts } from "@/data/writerAccounts";
 import { readathonBanner } from "@/data/homeBanners";
 import HomeViewAllLink from "@/components/HomeViewAllLink";
 import homeStyles from "@/app/GuestHome.module.css";
 
-export function WriterGrid({ showAll = false }: { showAll?: boolean }) {
+const additionalWriterSlugs = new Set([
+  "nalin-at-dusk", "tawan-at-dandelion-cafe",
+  "ploy-by-the-riverside", "jin-by-the-window",
+  "mild-in-the-margins", "tenta-and-the-quiet-hour",
+]);
+
+const homeWriters = [
+  ...featuredWriterAccounts,
+  ...writerAccounts.filter(({ slug }) => additionalWriterSlugs.has(slug)),
+];
+
+export function WriterGrid({ writers }: { writers?: typeof writerAccounts }) {
+  const isHome = writers === undefined;
   return (
-    <div className={showAll ? "grid grid-cols-2 gap-ds-3 md:grid-cols-3 xl:grid-cols-6" : `${homeStyles.swipeRow} ${homeStyles.writerGrid} grid-cols-6 gap-3 xl:grid`} id="writers">
-      {homeRecommendedWriters.map((writer) => (
-        <Link className={`group grid min-w-0 rounded-2xl text-center transition hover:-translate-y-1 ${showAll ? "" : "max-md:border-x max-md:border-transparent max-md:px-ds-1"}`} href={`/writers/${writer.slug}`} key={writer.slug}>
+    <div className={isHome ? `${homeStyles.swipeRow} ${homeStyles.writerGrid} grid-cols-6 gap-3 xl:grid` : "grid grid-cols-2 gap-ds-3 md:grid-cols-3 xl:grid-cols-6"} id="writers">
+      {(writers ?? homeWriters).map((writer, index) => (
+        <Link className={`group grid min-w-0 rounded-2xl text-center transition hover:-translate-y-1 ${isHome ? "max-md:border-x max-md:border-transparent max-md:px-ds-1" : ""} ${isHome && index >= featuredWriterAccounts.length ? "max-lg:hidden" : ""}`} href={`/writers/${writer.slug}`} key={writer.slug}>
           <div className="min-w-0 rounded-2xl border border-white/[0.08] bg-white/[0.025] p-3 transition group-hover:border-[#1ec765]/60 group-hover:bg-[#12231a] group-hover:shadow-[0_12px_30px_rgba(0,0,0,.2)]">
             <div className="relative mx-auto h-[72px] w-[72px] overflow-hidden rounded-full bg-arn-raised">
               <Image alt={`รูปโปรไฟล์ ${writer.name}`} className="rounded-full object-cover" fill sizes="72px" src={writer.image} />
             </div>
             <h3 className="mt-2 truncate text-ds-body font-medium text-white" title={writer.name}>{writer.name}</h3>
-            <p className="line-clamp-2 break-words text-ds-body-sm text-arn-muted" title={writer.featuredStory}>{writer.featuredStory}</p>
+            <p className="line-clamp-2 break-words text-ds-body-sm text-arn-muted" title={writer.penNames.join(", ")}>{writer.penNames.join(", ")}</p>
           </div>
         </Link>
       ))}

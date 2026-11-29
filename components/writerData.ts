@@ -37,3 +37,7 @@ export const homeRecommendedWriters: WriterProfile[] = [
 export function getWriterProfile(slug: string) {
   return homeRecommendedWriters.find(writer => writer.slug === slug);
 }
+
+export function writerSlug(name: string) {
+  return name.toLowerCase().replace(/\s+/g, "-");
+}

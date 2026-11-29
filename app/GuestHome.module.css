@@ -21,17 +21,6 @@
   outline-offset: 3px;
 }
 
-:is(.page, .memberPage) :global([data-home-mobile-menu] summary::-webkit-details-marker) {
-  display: none;
-}
-
-:is(.page, .memberPage) :global([data-home-mobile-panel]) {
-  position: absolute;
-  inset: 82px 16px auto;
-  max-height: calc(100svh - 98px);
-  overflow-y: auto;
-}
-
 .page :global(.ds-page-banner-shell),
 .page :global([id="discover"]),
 .page :global([id="read-discovery"]),
@@ -42,10 +31,6 @@
 .page :global([data-home-book-grid]) {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px 8px;
-}
-
-.page :global([data-home-book-grid]:not([data-home-ranking]) > a:nth-child(n + 9)) {
-  display: none;
 }
 
 .page :global([data-home-community]) {
@@ -89,9 +74,6 @@
     scroll-snap-align: start;
   }
 
-  .swipeRow:global([data-home-book-grid]:not([data-home-ranking])) > a:nth-child(n + 9) {
-    display: none;
-  }
 }
 
 @media (768px <= width < 1280px) {
@@ -118,73 +100,6 @@
 }
 
 @media (width < 1280px) {
-  .page :global([data-home-header]) {
-    gap: 16px;
-    padding-inline: 16px;
-  }
-
-  .page :global([data-home-logo]) {
-    margin-left: 0;
-  }
-
-  .page :global([data-home-logo] img) {
-    width: 120px;
-  }
-
-  .page :global([data-home-desktop-nav]),
-  .page :global([data-home-desktop-actions]) {
-    display: none;
-  }
-
-  .page :global([data-home-mobile-controls]) {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-left: auto;
-  }
-
-  .memberPage :global([data-home-header]) {
-    gap: 8px;
-    padding-inline: 16px;
-  }
-
-  .memberPage :global([data-home-logo]) {
-    margin-left: 0;
-  }
-
-  .memberPage :global([data-home-logo] img) {
-    width: 120px;
-  }
-
-  .memberPage :global([data-home-desktop-nav]),
-  .memberPage :global([data-home-desktop-actions] > form),
-  .memberPage :global([data-home-desktop-actions] > a) {
-    display: none;
-  }
-
-  .memberPage :global([data-home-desktop-actions]) {
-    gap: 8px;
-  }
-
-  .memberPage :global([data-home-mobile-controls]) {
-    display: flex;
-  }
-
-  .memberPage :global([data-home-desktop-actions] button[aria-haspopup="dialog"]) {
-    display: grid;
-    width: 44px;
-    height: 44px;
-    place-items: center;
-  }
-
-  .memberPage :global([data-home-notification-menu]),
-  .memberPage :global([data-home-profile-menu]) {
-    position: fixed;
-    top: 82px;
-    right: 16px;
-    max-width: calc(100% - 32px);
-  }
-
   .memberPage :global(.ds-page-banner-shell),
   .memberPage :global(#discover),
   .memberPage :global(#read-discovery),
@@ -254,16 +169,6 @@
   }
 }
 
-@media (768px <= width < 1280px) {
-  .page :global([data-home-header]) {
-    padding-inline: 24px;
-  }
-
-  .page :global([data-home-logo] img) {
-    width: 176px;
-  }
-}
-
 @media (min-width: 768px) {
   .page :global(.ds-page-banner-shell),
   .page :global([id="discover"]),
@@ -282,10 +187,6 @@
   :is(.page, .memberPage) :global([data-home-book-grid]),
   :is(.page, .memberPage) :global([data-read-book-grid]) {
     grid-template-columns: repeat(7, minmax(0, 1fr));
-  }
-
-  .page :global([data-home-book-grid]:not([data-home-ranking]) > a:nth-child(n + 9):nth-child(-n + 14)) {
-    display: block;
   }
 
   .page :global([data-home-community-grid]) {
@@ -326,7 +227,7 @@
 @media (min-width: 1280px) and (width < 1536px) {
   :is(.page, .memberPage) :global([data-home-single-row] > a:nth-child(n + 8)),
   :is(.page, .memberPage) :global([data-read-preview-row] > a:nth-child(n + 8)),
-  .memberPage :global([data-home-book-grid]:not([data-home-ranking]) > a:nth-child(n + 15)) {
+  :is(.page, .memberPage) :global([data-home-book-grid]:not([data-home-ranking]) > a:nth-child(n + 15)) {
     display: none;
   }
 }
@@ -341,8 +242,10 @@
     @apply gap-x-ds-2;
   }
 
-  .page :global([data-home-book-grid]:not([data-home-ranking]) > a:nth-child(n + 9)) {
-    display: block;
+  :is(.page, .memberPage) :global([data-home-single-row] > a:nth-child(n + 9)),
+  :is(.page, .memberPage) :global([data-read-preview-row] > a:nth-child(n + 9)),
+  :is(.page, .memberPage) :global([data-home-book-grid]:not([data-home-ranking]) > a:nth-child(n + 17)) {
+    display: none;
   }
 
   .page :global(.ds-page-banner-shell),

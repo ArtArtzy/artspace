@@ -12,7 +12,7 @@ export default function CommunityPastEventCard({ event, showDescription = false 
           src={event.image}
           alt=""
           fill
-          sizes={showDescription ? "(min-width: 1400px) 440px, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" : "(min-width: 640px) 33vw, 100vw"}
+          sizes={showDescription ? "(min-width: 1400px) 440px, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" : "(min-width: 768px) 33vw, 100vw"}
           className="object-cover"
         />
         <span className="absolute left-ds-3 top-ds-3 inline-flex items-center gap-ds-2 rounded-full bg-arn-canvas px-2.5 py-0.5 text-arn-text">

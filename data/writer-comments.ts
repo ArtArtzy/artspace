@@ -1,7 +1,9 @@
+import { withWriterProjectCover } from "@/data/storyCovers";
+
 export type CommentQuote = { messageId: string; author: string; text: string };
 export type ReaderReply = { id: string; author: string; text: string; writer?: boolean; quote?: CommentQuote; hoursAgo?: number };
 export type ReaderComment = { id: string; project: string; author: string; avatar: string; text: string; hoursAgo: number; chapter: number | null; likes: number; sentiment: "positive" | "neutral" | "negative"; question: boolean; badge?: string; replies: ReaderReply[] };
-export const commentProjects = [
+const commentProjectSamples = [
   { id: "moon", title: "จันทร์เหนือวังหลวง", cover: "/images/category-books/china-01.webp", tags: ["นิยายรัก", "ดราม่า", "Coming of Age"] },
   { id: "sky", title: "Sky of Tomorrow", cover: "/images/book-sky-tomorrow.webp", tags: ["แฟนตาซี", "ผจญภัย", "ไซไฟ"] },
   { id: "rain", title: "ภาพถ่ายในสายฝน", cover: "/images/book-photographs-rain.webp", tags: ["โรแมนติก", "ชีวิต"] },
@@ -9,6 +11,7 @@ export const commentProjects = [
   { id: "castle", title: "ปราสาทในห้วงฝัน", cover: "/images/book-parallel-world.webp", tags: ["แฟนตาซี", "โรแมนติก"] },
   { id: "lemon", title: "วันสีเลมอน", cover: "/images/book-lemon-days.webp", tags: ["ชีวิตวัยรุ่น", "อบอุ่น"] },
 ] as const;
+export const commentProjects = commentProjectSamples.map(withWriterProjectCover);
 const entries: [string, string, string, number, number, number, ReaderComment["sentiment"], boolean][] = [
   ["moon", "Moonlit", "คือตอนนี้เข้มข้นมากเลยค่ะ ฉากที่นางเอกกลับไปเห็นดอกเหมยแล้วเจอจดหมายคือใจสั่นเลย อยากรู้ว่าจดหมายฉบับนั้นจะเกี่ยวกับอะไร จะมีตอนพิเศษไหมคะ?", 2, 32, 24, "positive", true],
   ["moon", "Sora", "ชอบพัฒนาการของตัวละครหลินเยว่ในตอนนี้มาก จากที่เคยอ่อนแอ ตอนนี้ดูเข้มแข็งขึ้นเยอะเลย อยากให้พระเอกยอมบอกความจริงเร็ว ๆ หน่อยค่ะ ลุ้นมาก!", 3, 32, 18, "positive", false],

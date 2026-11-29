@@ -1,0 +1,80 @@
+import type { CategoryBook } from "@/data/categoryBooks";
+
+export const newCategoryNovels: CategoryBook[] = [
+  {
+    title: "รอบสุดท้ายที่ร้านซักผ้า", author: "Aris", category: "คอมเมดี้",
+    bookRating: "G",
+    secondaryCategories: ["ชีวิตประจำวัน"],
+    episodes: "14", views: "18.4K", likes: "1.2K", image: "/images/story-covers/last-round-at-the-laundromat.webp",
+    synopsis: "คืนก่อนปิดร้านซักผ้า แมวส้มประจำซอยคาบถุงเท้าลูกค้าหนี พนักงานกะดึกจึงต้องขอให้คนแปลกหน้าที่ยังรอผ้าแห้งช่วยตามหา ก่อนที่เจ้าของถุงเท้าจะกลับมารับคู่โปรด",
+  },
+  {
+    title: "บ้านที่มีหน้าต่างเกินมา", author: "NightHush", category: "สยองขวัญ",
+    secondaryCategories: ["ลึกลับ"],
+    episodes: "19", views: "25.1K", likes: "1.8K", image: "/images/story-covers/house-with-the-extra-window.webp",
+    synopsis: "ทุกครั้งที่ฝนตก บ้านไม้ท้ายซอยจะมีหน้าต่างเพิ่มขึ้นหนึ่งบาน ต้นสังเกตว่าคนที่ยืนหลังหน้าต่างมองเห็นห้องนอนของเขา และคืนนี้ไฟในห้องนั้นติดขึ้นทั้งที่บ้านควรจะว่างเปล่า",
+  },
+  {
+    title: "ภาพเหมือนที่ทิ้งไว้ในเกลือ", author: "CanvasCat", category: "ยูริ",
+    bookRating: "PG",
+    secondaryCategories: ["โรแมนติก", "ดราม่า"],
+    episodes: "24", views: "31.4K", likes: "2.4K", image: "/images/story-covers/portraits-left-in-salt.webp",
+    synopsis: "ช่างภาพสาวกลับไปทำงานที่นาเกลือบ้านเกิดและพบภาพถ่ายของตัวเองในเวิร์กช็อปของปั้น เพื่อนเก่าที่เธอเคยทิ้งคำถามไว้โดยไม่รอฟังคำตอบ",
+  },
+  {
+    title: "หมึกเหมยของหมอหลวง", author: "HanYue", category: "จีนโบราณ",
+    bookRating: "PG-13",
+    secondaryCategories: ["ลึกลับ", "สืบสวน"],
+    episodes: "31", views: "39.7K", likes: "2.6K", image: "/images/story-covers/plum-ink-physician.webp",
+    synopsis: "หมอหญิงประจำราชสำนักพบว่าคนไข้สามคนได้รับตำรับเดียวกันจากลายมือที่คุ้นเคย นางใช้หมึกผสมกลีบเหมยทำเครื่องหมายบนใบยาเพื่อหาตัวคนที่เข้ามาเปลี่ยนตำรับยามค่ำคืน",
+  },
+  {
+    title: "โคมเดียวที่ประตูทักษิณ", author: "LanZhi", category: "จีนโบราณ",
+    bookRating: "PG",
+    secondaryCategories: ["ผจญภัย"],
+    episodes: "22", views: "23.8K", likes: "1.7K", image: "/images/story-covers/lantern-at-the-south-gate.webp",
+    synopsis: "ช่างทำโคมหนุ่มถูกว่าจ้างให้แขวนโคมแดงไว้ที่ประตูเมืองท่ามกลางหิมะแรก เมื่อทหารห้ามเปิดประตูหลังตะวันตกดิน เขาจึงต้องหาทางส่งสัญญาณให้ขบวนคนที่ยังรออยู่นอกกำแพง",
+  },
+  {
+    title: "ฤดูใบไม้ผลิครั้งที่สองของช่างนาฬิกา", author: "ClockBloom", category: "เกิดใหม่",
+    bookRating: "PG-13",
+    secondaryCategories: ["แฟนตาซี", "ดราม่า"],
+    episodes: "26", views: "34.2K", likes: "2.8K", image: "/images/story-covers/clockmaker-second-spring.webp",
+    synopsis: "ช่างนาฬิกาที่เพิ่งตายตื่นขึ้นในร้านเก่าของครอบครัวเมื่อยี่สิบปีก่อน นาฬิกาพกที่เธอซ่อมค้างไว้บอกวันเกิดเหตุเพลิงไหม้ และเธอมีเวลาถึงฤดูใบไม้ผลิเพื่อช่วยคนที่ครั้งก่อนเธอไปถึงไม่ทัน",
+  },
+  {
+    title: "ร้านขนมปลายเส้นเวลา", author: "Re:Mint", category: "เกิดใหม่",
+    bookRating: "PG",
+    secondaryCategories: ["แฟนตาซี", "ชีวิตประจำวัน"],
+    episodes: "21", views: "28.3K", likes: "2.1K", image: "/images/story-covers/bakery-at-the-end-of-the-timeline.webp",
+    synopsis: "อดีตคนทำขนมในวังเกิดใหม่เป็นเจ้าของร้านเล็ก ๆ และจำลูกค้าคนแรกได้ทันที เขาคือเด็กส่งของที่เธอเคยส่งไปทำธุระในวันที่วังปิดประตู ชีวิตครั้งนี้เธอจึงชวนเขานั่งกินขนมด้วยกันก่อน",
+  },
+  {
+    title: "ทางวิ่งสุดท้ายบนสะพานฟ้า", author: "WindyPage", category: "แอ๊กชั่น",
+    bookRating: "PG-13",
+    secondaryCategories: ["ผจญภัย"],
+    episodes: "20", views: "38.2K", likes: "2.9K", image: "/images/story-covers/last-run-on-the-skybridge.webp",
+    synopsis: "นักส่งของสองคนต้องข้ามสะพานลอยก่อนน้ำท่วมปิดทางเชื่อม เพื่อส่งชิ้นส่วนเครื่องปั่นไฟให้คลินิกที่อีกฝั่ง เส้นทางที่ใช้ทุกวันกลายเป็นสนามแข่งกับเวลาทันทีที่ไฟฉุกเฉินดับลงทีละช่วง",
+  },
+  {
+    title: "พัสดุหมายเลขเจ็ดก่อนเที่ยงคืน", author: "SecondPage", category: "แอ๊กชั่น",
+    bookRating: "PG-13",
+    secondaryCategories: ["ลึกลับ"],
+    episodes: "17", views: "27.5K", likes: "1.9K", image: "/images/story-covers/midnight-parcel-seven.webp",
+    synopsis: "คนส่งพัสดุด้วยจักรยานรับงานด่วนไปส่งกล่องก่อนเที่ยงคืน แต่ผู้รับเปลี่ยนจุดนัดทุกครั้งที่เขาเข้าใกล้ เขาจึงต้องฝ่าซอยในกรุงเทพฯ เพื่อหาว่าใครกันแน่กำลังรอกล่องหมายเลขเจ็ด",
+  },
+  {
+    title: "คนเฝ้าสวนเหนือวงโคจร", author: "mebell", category: "ไซไฟ",
+    bookRating: "G",
+    secondaryCategories: ["ลึกลับ"],
+    episodes: "28", views: "42.6K", likes: "3.5K", image: "/images/story-covers/orbital-garden-keeper.webp",
+    synopsis: "นักพฤกษศาสตร์ได้รับคำสั่งให้รื้อสวนบนสถานีวงโคจร แต่ต้นไม้ทดลองกลับปรับตัวให้ผลิตออกซิเจนได้มากขึ้น เธอเหลือเวลาเพียงหนึ่งรอบโคจรเพื่อหาสาเหตุและยืนยันว่าผลที่ได้จะเกิดขึ้นซ้ำ",
+  },
+  {
+    title: "ประภาคารที่ขอบยูโรปา", author: "InkNoir", category: "ไซไฟ",
+    bookRating: "PG-13",
+    secondaryCategories: ["ผจญภัย", "ลึกลับ"],
+    episodes: "23", views: "36.1K", likes: "2.7K", image: "/images/story-covers/the-lighthouse-on-europa.webp",
+    synopsis: "นักสำรวจบนดวงจันทร์ยูโรปาพบประภาคารที่ส่งแสงเป็นจังหวะตรงกับเสียงน้ำแข็งแตก เขากับโดรนซ่อมบำรุงต้องออกจากฐานเพื่อตรวจว่าเครื่องส่งสัญญาณกำลังตอบสนองต่ออะไรใต้ผิวดาว",
+  },
+];

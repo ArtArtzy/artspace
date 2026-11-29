@@ -2,21 +2,26 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faBookOpen, faCommentDots, faUsers, faStar, faPen, faEye, faChevronRight, faFeatherPointed, faHouse, faCheck, faChevronDown, faShareNodes, faAward, faEnvelope, faLock, faCrown, faHeart, faRainbow, faEllipsisVertical, faPlus, faCalendarDays } from '@fortawesome/free-solid-svg-icons';
+import { faBookOpen, faUsers, faStar, faPen, faEye, faChevronRight, faCheck, faShareNodes, faAward, faLock, faCrown, faHeart, faRainbow, faCalendarDays, faCamera, faEnvelope } from '@fortawesome/free-solid-svg-icons';
 import TopMenu from '@/components/TopMenu';
 import Footer from '@/components/Footer';
-import CategoryFilter, { GenreIcon } from '@/components/CategoryFilter';
+import CategoryFilter, { defaultGenreSelection, selectableGenreLabels } from '@/components/CategoryFilter';
+import ProfileBioEditor, { ProfileBioContent } from '@/components/ProfileBioEditor';
+import ProfileContacts from '@/components/ProfileContacts';
 import UnbuiltPageGuard from '@/components/UnbuiltPageGuard';
-import UnbuiltPageModal from '@/components/UnbuiltPageModal';
-import { unbuiltPages, type UnbuiltPage } from '@/data/unbuilt-pages';
+import usePostingIdentity from '@/components/usePostingIdentity';
+import { readManagedPreviewProjects, readWriterDrafts, subscribeWriterDrafts, type WriterDraft } from '@/data/writer-drafts';
+import { previewWriterProjects, type WriterPreviewProject } from '@/data/writer-projects';
 import styles from './ReaderProfile.module.css';
-import ProfileCorner from './ProfileCorner';
-import ProfileRecommendations from './ProfileRecommendations';
-import { profileReviews as reviews } from '@/data/profile-reviews';
-import { maxReaderDisplayNameLength, maxSelectedGenres, readReaderDisplayName, readStoredGenres, readerDisplayNameKey, selectedGenresStorageKey } from '@/data/reader-preferences';
+import ProfilePenNames from './ProfilePenNames';
+import ProfileWrittenWorks from './ProfileWrittenWorks';
+import { prepareProfilePhoto, saveReaderIdentityDetails } from '@/data/reader-profile';
+import { messagesHref } from '@/data/reader-messages';
+import { maxReaderBioLength, maxReaderDisplayNameLength, maxSelectedGenres, readReaderBio, readStoredGenres, readerAccountName, sampleReaderBio, saveReaderBio, saveReaderGenres, selectedGenresStorageKey } from '@/data/reader-preferences';
+import { getWriterFollowedAt, isWriterFollowed, subscribeWriterFollows } from '@/data/writer-follows';
+import type { FollowingWriter } from '@/data/writerPortfolio';
 
 const badges = [
   { name: 'นักวิจารณ์ดาวรุ่ง', image: '/images/badges/rising-reviewer-cute-v2.webp', icon: faStar, tone: 'gold', earned: true, detail: 'ได้รับแล้ว · 12 ต.ค. 2026', progress: 100 },
@@ -26,21 +31,8 @@ const badges = [
   { name: 'นักอ่านทุกแนว', image: '/images/badges/all-genres-cute-v2.webp', icon: faUsers, tone: 'locked', earned: false, detail: '6 / 10 แนว', progress: 60 },
   { name: 'นักวิจารณ์คุณภาพ', image: '/images/badges/quality-reviewer-cute-v2.webp', icon: faCrown, tone: 'locked', earned: false, detail: '4 / 10 รีวิว', progress: 40 },
 ];
-const messages = [
-  { name: 'เมฆาในสายฝน', image: '/images/writers/kuroi.webp', time: '2 นาทีที่แล้ว', body: 'ขอบคุณสำหรับรีวิวนะคะ ดีใจมากเลยค่ะ! 💚', unread: true },
-  { name: 'รัตติกาลสีขาว', image: '/images/writers/moonlit.webp', time: '1 ชั่วโมงที่แล้ว', body: 'เห็นด้วยมากครับ เรื่องนี้สนุกจริง ๆ', unread: true },
-  { name: 'Nalin', image: '', time: '3 ชั่วโมงที่แล้ว', body: 'มีเรื่องแนะนำที่คล้ายแนวนี้ไหมครับ?', unread: false },
-  { name: 'ปลายหมึก', image: '/images/writers/felixs.webp', time: '1 วันที่แล้ว', body: 'ขอบคุณที่ติดตามผลงานนะครับ', unread: false },
-];
-const shelves = [
-  { title: 'แฟนตาซีโลกกว้าง', count: 12, images: ['/images/category-books/fantasy-01.webp', '/images/book-parallel-world.webp', '/images/book-villains-side.webp'] },
-  { title: 'สืบสวน ลึกลับ', count: 8, images: ['/images/book-last-house.webp', '/images/book-city-echoes.webp', '/images/book-blood-moon.webp'] },
-  { title: 'เรื่องอบอุ่นหัวใจ', count: 6, images: ['/images/book-lemon-days.webp', '/images/book-between-lines.webp', '/images/book-summer-lessons.webp'] },
-  { title: 'ผจญภัยออกเดินทาง', count: 9, images: ['/images/book-sky-tomorrow.webp', '/images/book-rewrite-end.webp', '/images/book-kissed-stars.webp'] },
-];
-const writers = [ { name: 'เมฆาในสายฝน', handle: 'mekhainrain', image: '/images/writers/kuroi.webp' }, { name: 'รัตติกาลสีขาว', handle: 'white_rattikan', image: '/images/writers/moonlit.webp' }, { name: 'ปลายหมึก', handle: 'plaimeuk', image: '/images/writers/felixs.webp' }, { name: 'LunarBlack', handle: 'lunarblack', image: '/images/writers/lunarblack.webp' }, { name: 'AkiStudio', handle: 'akistudio', image: '/images/writers/akistudio.webp' } ];
-const defaultProfile = { name: 'Art Artzy', username: 'artartzy', avatar: '/images/profile-arn.webp', banner: '/images/reader-welcome-bg.webp', bio: 'หลงรักโลกในหนังสือ และเรื่องราวที่ทำให้ลืมเวลา', genres: ['โรแมนติก', 'วาย', 'ยูริ', 'แฟนตาซี', 'จีนโบราณ', 'เกิดใหม่', 'ลึกลับ'] };
-
+const sampleGenres = defaultGenreSelection.slice(0, 3);
+const profilePreviewCount = 4;
 const achievementDetails: Record<string, { image: string; heading: string; paragraphs: string[]; requirement: string; target: string; date?: string; progress?: { current: number; total: number; unit: string } }> = {
   'นักวิจารณ์ดาวรุ่ง': {
     image: '/images/badges/rising-reviewer-cute-v2.webp',
@@ -101,56 +93,139 @@ const achievementDetails: Record<string, { image: string; heading: string; parag
   },
 };
 
-export default function ReaderProfile() {
-  const router = useRouter();
+type ProfileWriter = Pick<FollowingWriter, 'name' | 'image' | 'href'>;
+
+export default function ReaderProfile({ writerDirectory }: { writerDirectory: ProfileWriter[] }) {
   const [detail, setDetail] = useState({ title: '', body: '' });
   const achievement = achievementDetails[detail.title];
-  const [readMessages, setReadMessages] = useState<string[]>([]);
   const detailDialog = useRef<HTMLDialogElement>(null);
   const detailTrigger = useRef<HTMLElement | null>(null);
   function openDetail(trigger: HTMLElement, title: string, body: string) { detailTrigger.current = trigger; setDetail({ title, body }); detailDialog.current?.showModal(); }
-  const [tab, setTab] = useState('ภาพรวม');
-  const [profile, setProfile] = useState(defaultProfile);
-  const [draft, setDraft] = useState(defaultProfile);
-  const [switcherOpen, setSwitcherOpen] = useState(false);
-  const [selectedIdentity, setSelectedIdentity] = useState('reader');
+  const { reader, writers: postingWriters } = usePostingIdentity();
+  const [introduction, setIntroduction] = useState(sampleReaderBio);
+  const [draftBio, setDraftBio] = useState(sampleReaderBio);
+  const [draftReader, setDraftReader] = useState({ name: reader.name, avatar: reader.avatar });
+  const [editor, setEditor] = useState<'reader' | 'bio' | null>(null);
+  const [imagesLoading, setImagesLoading] = useState(false);
+  const [editError, setEditError] = useState('');
   const [publicFollowing, setPublicFollowing] = useState(false);
   const [preview, setPreview] = useState(false);
-  const [pendingUnbuiltPage, setPendingUnbuiltPage] = useState<{ page: UnbuiltPage; href: string } | null>(null);
+  const [writtenDrafts, setWrittenDrafts] = useState<WriterDraft[]>([]);
+  const [writerProjects, setWriterProjects] = useState<WriterPreviewProject[]>(previewWriterProjects);
+  const [followedWriters, setFollowedWriters] = useState<ProfileWriter[]>();
+  const visibleFollowedWriters = preview ? followedWriters : followedWriters?.slice(0, profilePreviewCount);
+  const visibleBadges = preview ? badges.filter(badge => badge.earned) : badges.slice(0, profilePreviewCount);
+  const [favoriteGenres, setFavoriteGenres] = useState(sampleGenres);
   const dialog = useRef<HTMLDialogElement>(null);
   const editTrigger = useRef<HTMLElement | null>(null);
-  const switcher = useRef<HTMLDivElement>(null);
+  const profilePhotoInput = useRef<HTMLInputElement>(null);
+  const profilePhotoRequest = useRef(0);
+  const hasBio = Boolean(introduction.text || introduction.images.length);
   useEffect(() => {
-    const name = readReaderDisplayName();
-    const genres = readStoredGenres()?.slice(0, maxSelectedGenres);
-    setProfile(current => ({ ...current, name: name ?? current.name, genres: genres ?? current.genres }));
+    function syncDrafts() {
+      try {
+        setWrittenDrafts(readWriterDrafts());
+        setWriterProjects(readManagedPreviewProjects());
+      } catch {
+        setWrittenDrafts([]);
+      }
+    }
+    syncDrafts();
+    return subscribeWriterDrafts(syncDrafts);
   }, []);
   useEffect(() => {
-    if (!switcherOpen) return;
-    function closeOutside(event: MouseEvent) { if (!switcher.current?.contains(event.target as Node)) setSwitcherOpen(false); }
-    function closeEscape(event: KeyboardEvent) { if (event.key === 'Escape') setSwitcherOpen(false); }
-    document.addEventListener('mousedown', closeOutside);
-    document.addEventListener('keydown', closeEscape);
-    return () => { document.removeEventListener('mousedown', closeOutside); document.removeEventListener('keydown', closeEscape); };
-  }, [switcherOpen]);
-  const identities = [
-    { id: 'reader', role: 'ผู้อ่าน', name: profile.name, avatar: profile.avatar },
-    { id: 'rain', role: 'ผู้เขียน', name: 'เมฆาในสายฝน', avatar: '/images/writers/kuroi.webp' },
-    { id: 'ink', role: 'ผู้เขียน', name: 'ปลายหมึก', avatar: '/images/writers/felixs.webp' },
-  ];
-  const activeIdentity = identities.find(item => item.id === selectedIdentity) || identities[0];
-  function openEdit(trigger: HTMLElement) { editTrigger.current = trigger; setDraft({ ...profile, genres: [...profile.genres] }); dialog.current?.showModal(); }
-  function saveGenres(genres: string[]) {
-    setProfile(current => ({ ...current, genres }));
-    try { window.localStorage.setItem(selectedGenresStorageKey, JSON.stringify(genres)); } catch { /* Keep changes for this visit. */ }
+    const saved = readReaderBio();
+    if (saved) setIntroduction(saved);
+  }, []);
+  useEffect(() => {
+    if (!editor || !dialog.current || dialog.current.open) return;
+    dialog.current.showModal();
+    if (editor === 'bio') dialog.current.querySelector<HTMLElement>('[contenteditable]')?.focus();
+  }, [editor]);
+  useEffect(() => {
+    function syncGenres() {
+      const genres = readStoredGenres()?.filter(genre => selectableGenreLabels.includes(genre));
+      setFavoriteGenres(genres?.slice(0, maxSelectedGenres) ?? sampleGenres);
+    }
+    function onStorage(event: StorageEvent) {
+      if (event.key === selectedGenresStorageKey || event.key === null) syncGenres();
+    }
+    syncGenres();
+    window.addEventListener('storage', onStorage);
+    window.addEventListener('pageshow', syncGenres);
+    return () => {
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener('pageshow', syncGenres);
+    };
+  }, []);
+  useEffect(() => {
+    function syncFollows() {
+      const writers = writerDirectory
+        .filter(({ name }) => isWriterFollowed(name))
+        .map(writer => ({ writer, followedAt: getWriterFollowedAt(writer.name) }))
+        .sort((first, second) => second.followedAt - first.followedAt);
+      setFollowedWriters(writers.map(({ writer }) => writer));
+    }
+    syncFollows();
+    return subscribeWriterFollows(syncFollows);
+  }, [writerDirectory]);
+  function openEdit(trigger: HTMLElement, mode: 'reader' | 'bio' = 'reader') {
+    editTrigger.current = trigger;
+    if (mode === 'bio') setDraftBio(introduction);
+    else setDraftReader({ name: reader.name, avatar: reader.avatar });
+    setEditor(mode);
   }
-  function saveProfile(event: React.FormEvent) {
+  function closeEdit() {
+    profilePhotoRequest.current++;
+    setImagesLoading(false);
+    setEditError('');
+    setEditor(null);
+    editTrigger.current?.focus();
+  }
+  async function chooseProfilePhoto(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = '';
+    if (!file) return;
+    const request = ++profilePhotoRequest.current;
+    setEditError('');
+    setImagesLoading(true);
+    try {
+      const avatar = await prepareProfilePhoto(file);
+      if (request === profilePhotoRequest.current) setDraftReader(current => ({ ...current, avatar }));
+    } catch (error) {
+      if (request === profilePhotoRequest.current) setEditError(error instanceof Error ? error.message : 'เปิดรูปนี้ไม่ได้ กรุณาลองใหม่');
+    } finally {
+      if (request === profilePhotoRequest.current) setImagesLoading(false);
+    }
+  }
+  function saveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const next = { ...draft, name: draft.name.trim() };
-    if (!next.name) return;
-    setProfile(next);
-    try { window.localStorage.setItem(readerDisplayNameKey, next.name); } catch { /* Keep changes for this visit. */ }
+    if (imagesLoading || !editor) return;
+    try {
+      if (editor === 'bio') {
+        if (draftBio.text.length > maxReaderBioLength) {
+          setEditError(`ข้อความแนะนำตัวยาวเกิน ${maxReaderBioLength.toLocaleString('en-US')} ตัวอักษร`);
+          return;
+        }
+        saveReaderBio(draftBio);
+        setIntroduction(draftBio);
+      } else {
+        const name = draftReader.name.trim();
+        if (!name) {
+          setEditError('กรุณากรอกชื่อที่แสดง');
+          return;
+        }
+        saveReaderIdentityDetails({ name, avatar: draftReader.avatar });
+      }
+    } catch {
+      setEditError(editor === 'bio' ? 'บันทึกข้อความแนะนำตัวไม่สำเร็จ ลองนำรูปบางรูปออกแล้วบันทึกอีกครั้ง' : 'บันทึกโปรไฟล์ไม่สำเร็จ กรุณาลองอีกครั้ง');
+      return;
+    }
     dialog.current?.close();
+  }
+  function selectFavoriteGenres(genres: string[]) {
+    setFavoriteGenres(genres);
+    saveReaderGenres(genres);
   }
   return (
     <div className={`ds-page-shell min-h-screen pt-[82px] ${styles.page}`}>
@@ -158,49 +233,112 @@ export default function ReaderProfile() {
       <UnbuiltPageGuard>
         <main className={styles.container}>
           <div className={styles.toolbar}>
-            <h1 className="text-ds-h3"><FontAwesomeIcon icon={faUsers} className="mr-3 text-arn-accent" />{preview ? 'โปรไฟล์ผู้อ่าน' : 'โปรไฟล์ของฉัน'}</h1>
-            {!preview && <div ref={switcher} className={styles.identity}>
-              <button type="button" className={styles.identityTrigger} aria-expanded={switcherOpen} aria-controls="profile-identities" onClick={() => setSwitcherOpen(open => !open)}><Image src={activeIdentity.avatar} alt="" width={28} height={28} className="rounded-full" /><span>{activeIdentity.role} — {activeIdentity.name}</span><FontAwesomeIcon icon={faChevronDown} /></button>
-              {switcherOpen && <div id="profile-identities" className={'ds-card ' + styles.identityMenu}>
-                {identities.map(identity => <button type="button" key={identity.id} aria-pressed={selectedIdentity === identity.id} className={styles.identityOption} onClick={() => { setSelectedIdentity(identity.id); setSwitcherOpen(false); }}><Image src={identity.avatar} alt="" width={36} height={36} className="h-9 w-9 rounded-full object-cover" /><span><span className="block text-ds-body-sm">{identity.role}</span><span className="text-ds-meta text-arn-muted">{identity.name}</span></span>{selectedIdentity === identity.id && <FontAwesomeIcon className="ml-auto" icon={faCheck} />}</button>)}
-                <button type="button" className={styles.identityOption} onClick={() => setSwitcherOpen(false)}>+ เพิ่มนามปากกา</button>
-              </div>}
-            </div>}
+            <h1 className="text-ds-h2">{preview ? 'โปรไฟล์ผู้อ่าน' : 'โปรไฟล์ของฉัน'}</h1>
           </div>
           {preview && <div className={styles.previewBar}>กำลังดูตัวอย่างโปรไฟล์สาธารณะ<button onClick={() => setPreview(false)} className="ds-button-secondary px-4 py-2">กลับไปจัดการโปรไฟล์</button></div>}
           <section className={`ds-card ${styles.hero}`} aria-label="ข้อมูลผู้อ่าน">
-            <div className={styles.cover}><Image src={profile.banner} alt="" fill sizes="(max-width: 1400px) 100vw, 1400px" priority className="object-cover" /><div className={styles.coverShade} /></div>
+            <div className={styles.cover}><Image src="/images/reader-welcome-bg.webp" alt="" fill sizes="(max-width: 1400px) 100vw, 1400px" priority className="object-cover" /><div className={styles.coverShade} /></div>
             <div className={styles.profileInfo}>
-              <Image src={profile.avatar} alt={`รูปโปรไฟล์ ${profile.name}`} width={132} height={132} className={styles.avatar} />
-              <div className={styles.bio}><h2 className="mt-3 text-ds-h2">{profile.name}</h2><p className="mt-1 text-ds-body-sm text-arn-subtle">@{profile.username}</p><p className="mt-2 text-ds-body text-arn-muted">{profile.bio}</p><p className="mt-2 text-ds-meta text-arn-subtle"><FontAwesomeIcon icon={faCalendarDays} className="mr-2" />เข้าร่วม ArnSpace ตุลาคม 2026</p></div>
-              {!preview && <div className={styles.actions}><button onClick={event => openEdit(event.currentTarget)} className="ds-button-secondary px-4 py-3"><FontAwesomeIcon icon={faPen} />แก้ไขโปรไฟล์</button><button className="ds-button-secondary px-4 py-3" onClick={() => setPreview(true)}><FontAwesomeIcon icon={faEye} />ดูตัวอย่างหน้าสาธารณะ</button></div>}
-              {preview && <div className={styles.actions}><button className="ds-button-primary px-4 py-2" aria-pressed={publicFollowing} onClick={() => setPublicFollowing(value => !value)}><FontAwesomeIcon icon={publicFollowing ? faCheck : faUsers} />{publicFollowing ? 'กำลังติดตาม' : 'ติดตาม'}</button><button className="ds-button-secondary px-4 py-2"><FontAwesomeIcon icon={faShareNodes} />แชร์โปรไฟล์</button></div>}
+              <Image src={reader.avatar} alt={`รูปโปรไฟล์ ${reader.name}`} width={132} height={132} className={styles.avatar} />
+              <div className={styles.bio}><h2 className="text-ds-h2">{reader.name}</h2><p className="mt-ds-1 text-ds-body-sm text-arn-subtle">@{readerAccountName}</p><p className="mt-ds-2 text-ds-meta text-arn-subtle"><FontAwesomeIcon aria-hidden="true" icon={faCalendarDays} className="mr-ds-2" />เข้าร่วม ArnSpace ตุลาคม 2026</p></div>
+              {!preview && <div className={styles.actions}><button aria-haspopup="dialog" onClick={event => openEdit(event.currentTarget)} className="ds-button-primary" type="button"><FontAwesomeIcon aria-hidden="true" icon={faPen} />แก้ไขโปรไฟล์</button><button className="ds-button-secondary" onClick={() => setPreview(true)}><FontAwesomeIcon aria-hidden="true" icon={faEye} />ดูตัวอย่างหน้าสาธารณะ</button></div>}
+              {preview && (
+                <div className={styles.actions}>
+                  <button className="ds-button-primary" aria-pressed={publicFollowing} onClick={() => setPublicFollowing(value => !value)} type="button">
+                    <FontAwesomeIcon aria-hidden="true" icon={publicFollowing ? faCheck : faUsers} />{publicFollowing ? 'กำลังติดตาม' : 'ติดตาม'}
+                  </button>
+                  <Link className="ds-button-secondary" href={`${messagesHref}?reader=${encodeURIComponent(readerAccountName)}`}>
+                    <FontAwesomeIcon aria-hidden="true" icon={faEnvelope} />ส่งข้อความ
+                  </Link>
+                  <button className="ds-button-secondary" type="button"><FontAwesomeIcon aria-hidden="true" icon={faShareNodes} />แชร์โปรไฟล์</button>
+                </div>
+              )}
             </div>
           </section>
-          <div className={styles.stats}>{[{ label: 'รีวิว', value: '12', icon: faCommentDots }, { label: 'เรื่องในชั้นหนังสือ', value: '18', icon: faBookOpen }, { label: 'Badge', value: '6/24', icon: faAward }].map((stat, index) => <button type="button" className={'ds-card ' + styles.stat} key={stat.label} onClick={() => { if (index === 0) router.push('/profile/reviews'); else if (index === 1) { const page = unbuiltPages.find(item => item.code === 'READ-BOOKSHELF-001'); if (page) setPendingUnbuiltPage({ page, href: page.url }); } else router.push('/profile/badges'); }}><span className={styles.statIcon}><FontAwesomeIcon icon={stat.icon} /></span><div><p className="text-ds-body-sm text-arn-muted">{stat.label}</p><p className="text-ds-h2">{stat.value}</p></div></button>)}</div>
-          <div className={styles.columns}>
-            <div className="min-w-0">
-              {tab !== 'ภาพรวม' && <div className={styles.viewHeading}><button className={styles.textLink} onClick={() => setTab('ภาพรวม')}>← กลับไปภาพรวม</button><span className="text-ds-meta text-arn-subtle">{tab === 'รีวิว' ? 'รีวิวทั้งหมด · ตัวอย่าง 4 จาก 12 รีวิว' : 'เรื่องในชั้นหนังสือ · ข้อมูลตัวอย่าง'}</span></div>}
-              {tab !== 'ชั้นหนังสือ' && <section className={`ds-card ${styles.section}`}><div className={styles.sectionTitle}><h2 className="text-ds-h3"><FontAwesomeIcon icon={faCommentDots} />{preview ? 'รีวิวล่าสุด' : 'รีวิวล่าสุดของฉัน'}</h2>{tab === 'ภาพรวม' && <Link href="/profile/reviews" className={styles.textLink}>ดูรีวิวทั้งหมด<FontAwesomeIcon icon={faChevronRight} /></Link>}</div><div className={styles.reviewGrid}>{reviews.slice(0, 4).map((review, reviewIndex) => <article key={review.title} className={styles.review}><Image src={review.image} alt={`ปก ${review.title}`} width={104} height={150} className={styles.bookCover} /><div className={styles.reviewContent}><div className={styles.reviewHeading}><h3 className="text-ds-body font-semibold">{review.title}</h3><button aria-label={'ดูรายละเอียดรีวิว ' + review.title} className={styles.reviewMenu} onClick={event => openDetail(event.currentTarget, review.title, review.body)}><FontAwesomeIcon icon={faEllipsisVertical} /></button></div><div className="my-2 flex flex-wrap items-center gap-3"><span aria-label={`${reviewIndex % 2 === 0 ? 5 : 4} จาก 5 ดาว`} className={styles.stars}>{Array.from({ length: 5 }, (_, i) => <FontAwesomeIcon key={i} icon={faStar} className={i === 4 && reviewIndex % 2 === 1 ? styles.emptyStar : undefined} />)}</span><span className="text-ds-meta text-arn-subtle">{review.date}</span></div><p className={styles.reviewPreview}>{review.body}</p></div></article>)}</div>{tab === 'รีวิว' && <p className="mt-4 text-ds-meta text-arn-subtle">แสดง 4 รีวิวตัวอย่างจากทั้งหมด 12 รีวิว</p>}</section>}
-              {tab === 'ชั้นหนังสือ' && <section className={`ds-card ${styles.section}`}><div className={styles.sectionTitle}><h2 className="text-ds-h3"><FontAwesomeIcon icon={faBookOpen} />ชั้นหนังสือที่แบ่งปัน</h2></div><div className={styles.shelves}>{shelves.map(shelf => <Link href="/read?bookshelf=all" key={shelf.title} className={`ds-card ${styles.shelf}`}><div className={styles.shelfImages}>{shelf.images.map(src => <Image src={src} alt="" key={src} width={80} height={100} />)}</div><div className="p-3"><h3 className="text-ds-body-sm font-medium">{shelf.title}</h3><p className="mt-2 flex items-center justify-between text-ds-meta text-arn-subtle"><span><FontAwesomeIcon icon={faBookOpen} /> {shelf.count} เรื่อง</span><FontAwesomeIcon icon={faChevronRight} /></p></div></Link>)}</div></section>}
-              <ProfileRecommendations preview={preview} />
-              {tab !== 'ชั้นหนังสือ' && <section id="profile-badges" className={'ds-card ' + styles.section}>
-                <div className={styles.sectionTitle}><h2 className="text-ds-h3"><FontAwesomeIcon icon={faAward} />Badge ของฉัน</h2><Link href="/profile/badges" className={styles.textLink}>ดูทั้งหมด<FontAwesomeIcon icon={faChevronRight} /></Link></div>
-                <div className={styles.badgeGrid}>{badges.map(badge => <button type="button" key={badge.name} className={styles.badgeCard} onClick={event => openDetail(event.currentTarget, badge.name, badge.earned ? badge.detail : 'สะสมความคืบหน้าเพื่อปลดล็อก Badge นี้ · ' + badge.detail)}><span className={styles.badgeArt + ' ' + styles[badge.tone]}><Image src={badge.image} alt={badge.name} width={240} height={240} sizes="(max-width: 1150px) 100px, 120px" className={styles.badgeImage} /><span className={styles.badgeSeal}><FontAwesomeIcon icon={badge.earned ? faAward : faLock} /></span></span><h3>{badge.name}</h3><p className={styles.badgeDetails}>{badge.earned ? <><span>ได้รับแล้ว</span><span>{badge.detail.split(" · ")[1]}</span></> : badge.detail}</p>{!badge.earned && <progress max={100} value={badge.progress} aria-label={'ความคืบหน้า ' + badge.name} />}</button>)}</div>
-              </section>}
-              {!preview && <section className={'ds-card ' + styles.section}><div className={styles.sectionTitle}><h2 className="text-ds-h3"><FontAwesomeIcon icon={faUsers} />นักเขียนที่ติดตาม</h2><Link href="/following" className={styles.textLink}>ดูทั้งหมด<FontAwesomeIcon icon={faChevronRight} /></Link></div><div className={styles.followingGrid}>{writers.map(writer => <Link href={'/writers/' + writer.handle} key={writer.handle} className={styles.followingWriter}><Image src={writer.image} alt="" width={56} height={56} /><strong>{writer.name}</strong></Link>)}<Link href="/writers" className={styles.followingWriter}><span className={styles.addWriter}><FontAwesomeIcon icon={faPlus} /></span><strong>ค้นหานักเขียน</strong><span>เพิ่มเติม</span></Link></div></section>}
+          <div className="mt-ds-4 grid items-start gap-ds-4 xl:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)]">
+            <div className="grid min-w-0 gap-ds-4">
+              <ProfilePenNames drafts={writtenDrafts} projects={writerProjects} publicPreview={preview} writers={postingWriters} />
+              <ProfileWrittenWorks drafts={writtenDrafts} projects={writerProjects} key={preview ? 'public' : 'owner'} publicPreview={preview} writers={postingWriters} />
             </div>
-            <aside className="space-y-4">
-              <ProfileCorner preview={preview} />
-              {!preview && <section className={'ds-card ' + styles.section}><div className={styles.sectionTitle}><h2 className="text-ds-h3"><FontAwesomeIcon icon={faEnvelope} />กล่องข้อความส่วนตัว</h2><button className={styles.textLink} onClick={event => openDetail(event.currentTarget, 'กล่องข้อความ', 'กล่องข้อความตัวอย่าง · เลือกข้อความในรายการเพื่อเปิดอ่าน ยังไม่มีการส่งข้อความจริง')}>ไปยังกล่องข้อความ<FontAwesomeIcon icon={faChevronRight} /></button></div><div>{messages.map(message => <button type="button" key={message.name} className={styles.messageRow} onClick={event => { setReadMessages(current => [...current, message.name]); openDetail(event.currentTarget, message.name, message.body); }}>{message.image ? <Image src={message.image} alt="" width={44} height={44} className={styles.messageAvatar} /> : <span className={styles.initialAvatar}>N</span>}<span className={styles.messageContent}><span className={styles.messageMeta}><strong>{message.name}</strong><time>{message.time}</time></span><span className={styles.messagePreview}>{message.body}</span></span>{message.unread && !readMessages.includes(message.name) && <span aria-label="ยังไม่ได้อ่าน" className={styles.unreadDot} />}</button>)}</div></section>}
-              <section className={`ds-card ${styles.section}`}><div className={styles.sectionTitle}><h2 className="text-ds-h3"><FontAwesomeIcon icon={faStar} />แนวที่ชอบ</h2>{!preview && <CategoryFilter variant="profile" selected="" onSelect={() => {}} selectedGenres={profile.genres} onSelectGenres={saveGenres} />}</div><div className="flex flex-wrap gap-2">{profile.genres.map(genre => <span className={`ds-chip px-3 py-2 text-ds-body-sm ${styles.genreChip}`} key={genre}><GenreIcon label={genre} />{genre}</span>)}{profile.genres.length === 0 && <p className="text-ds-body-sm text-arn-subtle">ยังไม่ได้เลือกแนวที่ชอบ</p>}</div></section>
-              {identities.length === 1 && !preview && <section className={`ds-card ${styles.promo}`}><Image src="/images/hero-writing.webp" alt="" fill sizes="(max-width: 1024px) 100vw, 440px" className="object-cover" /><div className={styles.promoContent}><FontAwesomeIcon icon={faFeatherPointed} className="mb-3 text-arn-accent" /><h2 className="text-ds-h3">อยากเริ่มเขียนเรื่องของตัวเองไหม?</h2><p className="my-3 text-ds-body-sm text-arn-muted">เปลี่ยนจินตนาการของคุณให้กลายเป็นเรื่องราว แบ่งปันผลงานกับนักอ่านมากมายบน ArnSpace</p><Link href="/write" className="ds-button-primary inline-flex gap-3 px-4 py-3">เริ่มต้นเป็นผู้เขียน<FontAwesomeIcon icon={faChevronRight} /></Link></div></section>}
-            </aside>
+            <div className="grid min-w-0 gap-ds-4">
+              {(!preview || hasBio) && (
+                <section aria-labelledby="profile-bio-title" className="ds-card p-ds-4">
+                  <div className="flex flex-wrap items-center justify-between gap-ds-2">
+                    <h2 className="text-ds-h3" id="profile-bio-title">แนะนำตัว</h2>
+                    {!preview && (
+                      <button aria-haspopup="dialog" className="ds-button-secondary min-h-11 gap-ds-2 px-ds-3" onClick={event => openEdit(event.currentTarget, 'bio')} type="button">
+                        <FontAwesomeIcon aria-hidden="true" icon={faPen} />{hasBio ? 'แก้ไขแนะนำตัว' : 'เขียนแนะนำตัว'}
+                      </button>
+                    )}
+                  </div>
+                  {hasBio ? <div className="mt-ds-2"><ProfileBioContent bio={introduction} /></div> : (
+                    <p className="mt-ds-2 text-ds-body text-arn-muted">เล่าให้คนที่เข้ามาดูโปรไฟล์รู้จักคุณผ่านข้อความและรูปภาพ</p>
+                  )}
+                </section>
+              )}
+              <ProfileContacts publicPreview={preview} />
+              {!preview && (
+                <section aria-labelledby="profile-genres-title" className="ds-card p-ds-4">
+                  <div className={styles.sectionTitle}>
+                    <h2 className="text-ds-h3" id="profile-genres-title">แนวที่ชอบ</h2>
+                    <CategoryFilter favoritesLabel="จัดการ" onSelectGenres={selectFavoriteGenres} selected="" selectedGenres={favoriteGenres} />
+                  </div>
+                  {favoriteGenres.length > 0 ? (
+                    <ul className="flex flex-wrap gap-ds-2">
+                      {favoriteGenres.map(genre => <li className="ds-chip px-ds-3 py-ds-1 text-ds-body-sm text-arn-accent-soft" key={genre}>{genre}</li>)}
+                    </ul>
+                  ) : (
+                    <p className="text-ds-body-sm text-arn-muted">ยังไม่ได้เลือกแนวที่ชอบ</p>
+                  )}
+                </section>
+              )}
+              <section aria-labelledby="profile-badges-title" className="ds-card p-ds-4" id="profile-badges">
+                <div className={styles.sectionTitle}>
+                  <h2 className="text-ds-h3" id="profile-badges-title"><FontAwesomeIcon aria-hidden="true" icon={faAward} />{preview ? 'Badge ที่ได้รับ' : 'Badge ของฉัน'}</h2>
+                  {!preview && <Link href="/profile/badges" className={styles.textLink}>ดูทั้งหมด<FontAwesomeIcon aria-hidden="true" icon={faChevronRight} /></Link>}
+                </div>
+                <ul className={styles.badgeGrid}>
+                  {visibleBadges.map(badge => (
+                    <li className="min-w-0" key={badge.name}>
+                      <button type="button" className={styles.badgeCard} onClick={event => openDetail(event.currentTarget, badge.name, badge.earned ? badge.detail : 'สะสมความคืบหน้าเพื่อปลดล็อก Badge นี้ · ' + badge.detail)}>
+                        <span className={styles.badgeArt + ' ' + styles[badge.tone]}>
+                          <Image src={badge.image} alt="" width={144} height={144} className={styles.badgeImage} />
+                          <span className={styles.badgeSeal}><FontAwesomeIcon aria-hidden="true" icon={badge.earned ? faAward : faLock} /></span>
+                        </span>
+                        <span className={styles.badgeName}>{badge.name}</span>
+                        {!badge.earned && <span className="sr-only">ยังไม่ปลดล็อก</span>}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+              <section aria-labelledby="profile-following-title" className="ds-card p-ds-4">
+                  <div className={styles.sectionTitle}>
+                    <h2 className="text-ds-h3" id="profile-following-title"><FontAwesomeIcon aria-hidden="true" icon={faUsers} />นักเขียนที่ติดตาม</h2>
+                    {!preview && <Link href="/following" className={styles.textLink}>ดูทั้งหมด<FontAwesomeIcon aria-hidden="true" icon={faChevronRight} /></Link>}
+                  </div>
+                  {visibleFollowedWriters?.length ? (
+                    <ul className={styles.followingGrid}>
+                      {visibleFollowedWriters.map(writer => (
+                        <li className="min-w-0" key={writer.href}>
+                          <Link href={writer.href} className={styles.followingWriter}>
+                            <Image src={writer.image} alt="" width={64} height={64} />
+                            <strong>{writer.name}</strong>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-ds-body-sm text-arn-muted" role="status">
+                      {visibleFollowedWriters ? (preview ? 'ยังไม่มีนักเขียนที่ติดตาม' : 'คุณยังไม่ได้ติดตามนักเขียน') : 'กำลังโหลดรายชื่อนักเขียน'}
+                    </p>
+                  )}
+              </section>
+            </div>
           </div>
         </main>
         <Footer />
       </UnbuiltPageGuard>
-      {pendingUnbuiltPage && <UnbuiltPageModal page={pendingUnbuiltPage.page} href={pendingUnbuiltPage.href} onClose={() => setPendingUnbuiltPage(null)} />}
       <dialog
         ref={detailDialog}
         aria-labelledby="profile-detail-title"
@@ -211,7 +349,7 @@ export default function ReaderProfile() {
         {achievement ? <>
           <div className={styles.achievementHero}>
             <button type="button" autoFocus aria-label="ปิดรายละเอียด Badge" className={styles.achievementClose} onClick={() => detailDialog.current?.close()}>×</button>
-            <span className={styles.achievementEyebrow}><FontAwesomeIcon icon={faAward} />Badge ของคุณ</span>
+            <span className={styles.achievementEyebrow}><FontAwesomeIcon icon={faAward} />{preview ? 'Badge ที่ได้รับ' : 'Badge ของคุณ'}</span>
             <div className={styles.achievementArtwork + (achievement.progress ? " " + styles.achievementLocked : "")}>
               <Image src={achievement.image} alt={detail.title} width={176} height={176} sizes="176px" />
               <span className={styles.achievementCheck} aria-hidden="true"><FontAwesomeIcon icon={achievement.progress ? faLock : faCheck} /></span>
@@ -240,11 +378,43 @@ export default function ReaderProfile() {
           <div className="flex justify-end"><button className="ds-button-secondary px-4 py-2" onClick={() => detailDialog.current?.close()}>ปิด</button></div>
         </>}
       </dialog>
-      <dialog aria-labelledby="edit-reader-profile-title" ref={dialog} className={`ds-card ${styles.dialog}`} onClose={() => editTrigger.current?.focus()} onClick={event => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
-        <form onSubmit={saveProfile} className="space-y-5"><h2 id="edit-reader-profile-title" className="text-ds-h2">แก้ไขโปรไฟล์ผู้อ่าน</h2>
-          <p className="text-ds-body-sm text-arn-subtle">ทดลองปรับข้อมูลและเลือกภาพที่มีในตัวอย่าง</p>
-          <fieldset><legend className="mb-3 text-ds-body-sm">รูปโปรไฟล์</legend><div className="flex gap-3">{['/images/profile-arn.webp', '/images/writers/kuroi.webp', '/images/writers/felixs.webp'].map((src, i) => <button type="button" key={src} aria-label={'เลือกรูปโปรไฟล์ ' + (i + 1)} aria-pressed={draft.avatar === src} className={styles.imageChoice} onClick={() => setDraft({ ...draft, avatar: src })}><Image src={src} alt="" width={48} height={48} className="h-12 w-12 rounded-full object-cover" /></button>)}</div></fieldset>
-          <fieldset><legend className="mb-3 text-ds-body-sm">ภาพแบนเนอร์</legend><div className="flex gap-3">{['/images/reader-welcome-bg.webp', '/images/hero-reading.webp'].map((src, i) => <button type="button" key={src} aria-label={'เลือกแบนเนอร์ ' + (i + 1)} aria-pressed={draft.banner === src} className={styles.imageChoice} onClick={() => setDraft({ ...draft, banner: src })}><Image src={src} alt="" width={152} height={64} className="h-16 w-full rounded-ds-sm object-cover" /></button>)}</div></fieldset><label className="block text-ds-body-sm">ชื่อที่แสดง<input required maxLength={maxReaderDisplayNameLength} className="ds-input mt-2 w-full p-3" value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} /></label><label className="block text-ds-body-sm">ชื่อผู้ใช้<input required maxLength={40} className="ds-input mt-2 w-full p-3" value={draft.username} onChange={e => setDraft({ ...draft, username: e.target.value })} /></label><label className="block text-ds-body-sm">แนะนำตัว<textarea maxLength={200} rows={3} className="ds-input mt-2 w-full resize-y p-3" value={draft.bio} onChange={e => setDraft({ ...draft, bio: e.target.value })} /></label><div className="flex justify-end gap-3"><button type="button" className="ds-button-secondary px-4 py-3" onClick={() => dialog.current?.close()}>ยกเลิก</button><button type="submit" className="ds-button-primary px-4 py-3">บันทึกการเปลี่ยนแปลง</button></div></form>
+      <dialog aria-labelledby="edit-reader-profile-title" ref={dialog} className={`ds-card ${styles.dialog} ${editor === 'bio' ? styles.bioDialog : ''}`} onClose={closeEdit} onClick={event => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
+        <form onSubmit={saveProfile} className="space-y-ds-5">
+          <h2 id="edit-reader-profile-title" className="text-ds-h2">{editor === 'bio' ? 'แก้ไขข้อความแนะนำตัว' : 'แก้ไขโปรไฟล์ผู้อ่าน'}</h2>
+          {editor === 'reader' && (
+            <>
+              <p className="text-ds-body-sm text-arn-muted">บัญชีหลัก <span className="break-words font-medium text-arn-text">@{readerAccountName}</span></p>
+              <div className="flex flex-wrap items-center gap-ds-3 rounded-ds-md border border-arn-border bg-arn-surface p-ds-3">
+                <Image alt="ตัวอย่างรูปโปรไฟล์ผู้อ่าน" className="h-16 w-16 rounded-full object-cover" height={64} src={draftReader.avatar} width={64} />
+                <div className="space-y-ds-1">
+                  <input accept="image/jpeg,image/png,image/webp" aria-label="เลือกรูปโปรไฟล์ผู้อ่าน" hidden onChange={chooseProfilePhoto} ref={profilePhotoInput} type="file" />
+                  <button className="ds-button-secondary min-h-11 gap-ds-2 px-ds-3 disabled:opacity-50" disabled={imagesLoading} onClick={() => profilePhotoInput.current?.click()} type="button">
+                    <FontAwesomeIcon aria-hidden="true" icon={faCamera} />{imagesLoading ? 'กำลังเตรียมรูป…' : 'เปลี่ยนรูปโปรไฟล์'}
+                  </button>
+                  <p className="text-ds-meta text-arn-muted">JPG, PNG หรือ WebP ขนาดไม่เกิน 5 MB</p>
+                </div>
+              </div>
+              <label className="block text-ds-body-sm">
+                ชื่อที่แสดง
+                <input required maxLength={maxReaderDisplayNameLength} className="ds-input mt-ds-2 min-h-11 w-full px-ds-3" value={draftReader.name} onChange={event => {
+                  setDraftReader(current => ({ ...current, name: event.target.value }));
+                  setEditError('');
+                }} />
+              </label>
+            </>
+          )}
+          {editor === 'bio' && (
+            <ProfileBioEditor bio={draftBio} onBusyChange={setImagesLoading} onChange={bio => {
+              setDraftBio(bio);
+              setEditError('');
+            }} />
+          )}
+          {editError && <p className="text-ds-body-sm text-[var(--arn-status-danger)]" role="alert">{editError}</p>}
+          <div className="flex flex-wrap justify-end gap-ds-3">
+            <button type="button" className="ds-button-secondary min-h-11 px-ds-4" onClick={() => dialog.current?.close()}>ยกเลิก</button>
+            <button type="submit" className="ds-button-primary min-h-11 px-ds-4 disabled:opacity-50" disabled={imagesLoading}>บันทึกการเปลี่ยนแปลง</button>
+          </div>
+        </form>
       </dialog>
     </div>
   );

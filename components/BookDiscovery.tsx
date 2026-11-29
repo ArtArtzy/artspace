@@ -2,22 +2,25 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Fragment, useState } from "react";
+import { useState } from "react";
 import { categoryBooks, fanficFandomByCategory, getCategorySections, type CategoryBook } from "@/data/categoryBooks";
 import { discoverySections } from "@/data/discoverySections";
 import { homeBanners } from "@/data/homeBanners";
 import { findCatalogBook, getCatalogBookMode } from "@/data/novelDetails";
+import { getWriterDirectory } from "@/data/writerPortfolio";
 import BookCard from "@/components/BookCard";
 import CommunitySection from "@/components/CommunitySection";
 import QuickExplore from "@/components/QuickExplore";
 import HomeViewAllLink from "@/components/HomeViewAllLink";
-import CompactPageHeader from "@/components/CompactPageHeader";
-import Footer from "@/components/Footer";
+import SimpleTitleIcon, { type SimpleTitleIconName } from "@/components/SimpleTitleIcon";
+import CollectionPage, { collectionCoverSizes } from "@/components/CollectionPage";
 import useHomeAuth from "@/components/useHomeAuth";
 import useReadingHistory from "@/components/useReadingHistory";
 import type { ReadModeId } from "@/components/ReadSubMenu";
 import homeStyles from "@/app/GuestHome.module.css";
 import { resolveStoryStatus } from "@/data/storyStatus";
+import { selectSwipeBooks, swipeBookLimit } from "@/data/storyCovers";
+import { isAgeRestrictedGenre } from "@/data/reader-preferences";
 import { followedContentWriters, recommendedWriters, type RecommendedWriter } from "@/components/writerData";
 import useWriterFollow from "@/components/useWriterFollow";
 
@@ -67,8 +70,6 @@ const followingSectionIcons: Record<string, SimpleTitleIconName> = {
   "เรื่องที่ติดตาม": "books",
   "ยังไม่ได้อ่านจากที่ติดตาม": "bookmark",
 };
-
-type SimpleTitleIconName = "sparkle" | "star" | "bookmark" | "play" | "clock" | "flame" | "users" | "books" | "check" | "bell" | "note" | "chart" | "community" | "news" | "library" | "book" | "gear";
 
 const completedSectionIcons: Record<string, SimpleTitleIconName> = {
   "เรื่องจบครบแล้วสำหรับคุณ": "check",
@@ -176,12 +177,12 @@ function buildGuestTrendingSections(): DiscoverySection[] {
     {
       title: "เรื่องใหม่ น่าจับตา",
       subtitle: "เริ่มติดตามเรื่องน่าอ่านที่ยังมีตอนไม่มาก",
-      books: [...featuredNewBooks, ...takeBooks(newCatalogBooks)],
+      books: [...featuredNewBooks, ...takeBooks(newCatalogBooks, swipeBookLimit - featuredNewBooks.length)],
     },
     {
       title: "เรื่องจบแล้ว อ่านยาวได้เลย",
       subtitle: "เรื่องจบครบแล้ว พร้อมให้อ่านต่อเนื่องจนถึงบทสุดท้าย",
-      books: [...featuredCompletedBooks, ...takeBooks(completedCandidates)],
+      books: [...featuredCompletedBooks, ...takeBooks(completedCatalogBooks, swipeBookLimit - featuredCompletedBooks.length)],
     },
   ].filter(section => section.books.length > 0);
 }
@@ -235,27 +236,6 @@ const completedSections: DiscoverySection[] = [
   },
 ];
 
-const featuredReaderReviews = [
-  {
-    name: "daisyminute",
-    quote: "เรื่องนี้ทำให้เราได้คิดถึงความรักที่อบอุ่นและจริงใจ อ่านแล้ววางไม่ลงเลย ทั้งการเล่าเรื่อง ตัวละคร และอารมณ์ที่ค่อย ๆ เติบโตไปด้วยกัน",
-    book: "เพียงเธอในฤดูหนาว",
-    author: "LuneBlack",
-    avatar: "/images/writers/purplemoon.webp",
-    cover: "/images/book-summer-lessons.webp",
-    likes: "1.2K",
-  },
-  {
-    name: "moonlit",
-    quote: "บรรยากาศของเรื่องดีมาก ชอบการค่อย ๆ ทิ้งเบาะแสให้เราเดาตาม อ่านจบแล้วอยากกลับไปอ่านซ้ำอีกครั้ง",
-    book: "บ้านหลังสุดท้าย",
-    author: "NaowWriter",
-    avatar: "/images/writers/moonlit.webp",
-    cover: "/images/book-last-house.webp",
-    likes: "986",
-  },
-];
-
 const communityTopics = [
   { slug: "most-emotional-novel-moment", title: "จากไหนในนิยายที่ทำให้คุณร้องไห้ที่สุด?", comments: "1.2K ความคิดเห็น", time: "3 ชั่วโมงที่แล้ว", image: "/images/community/community-cat.webp" },
   { slug: "slow-burn-mood-recommendations", title: "แนะนำมู้ดของ Slow Burn หน่อยค่ะ...", comments: "892 ความคิดเห็น", time: "5 ชั่วโมงที่แล้ว", image: "/images/community/community-hood.webp" },
@@ -294,34 +274,8 @@ function getDisplayBookTitle(book: Book, fanficLabel = "แฟนฟิค") {
   return isFanfic && !/\([^()]+\)\s*$/.test(displayTitle) ? `${displayTitle} (${fanficLabel})` : displayTitle;
 }
 
-function SimpleTitleIcon({ name, className = "h-5 w-5" }: { name: SimpleTitleIconName; className?: string }) {
-  const common = { fill: "none", stroke: "currentColor", strokeLinecap: "round" as const, strokeLinejoin: "round" as const, strokeWidth: 1.7 };
-
-  if (name === "sparkle") return <svg aria-hidden="true" className={`${className} text-[#2ee77b]`} viewBox="0 0 24 24"><path {...common} d="m12 3.5 1.5 4.2L17.7 9l-4.2 1.3L12 14.5l-1.5-4.2L6.3 9l4.2-1.3L12 3.5ZM18.3 14.4l.6 1.8 1.8.6-1.8.6-.6 1.8-.6-1.8-1.8-.6 1.8-.6.6-1.8Z" /></svg>;
-  if (name === "star") return <svg aria-hidden="true" className={`${className} text-[#2ee77b]`} viewBox="0 0 24 24"><path {...common} d="m12 3.8 2.5 5.1 5.6.8-4.1 4 1 5.6-5-2.7-5 2.7 1-5.6-4.1-4 5.6-.8L12 3.8Z" /></svg>;
-  if (name === "bookmark") return <svg aria-hidden="true" className={`${className} text-[#2ee77b]`} viewBox="0 0 24 24"><path {...common} d="M6.5 4.5h11v15l-5.5-3.2-5.5 3.2v-15Z" /></svg>;
-  if (name === "play") return <svg aria-hidden="true" className={`${className} text-[#2ee77b]`} viewBox="0 0 24 24"><circle {...common} cx="12" cy="12" r="8.5" /><path {...common} d="m10 8.5 5 3.5-5 3.5v-7Z" /></svg>;
-  if (name === "clock") return <svg aria-hidden="true" className={`${className} text-[#2ee77b]`} viewBox="0 0 24 24"><circle {...common} cx="12" cy="12" r="8.5" /><path {...common} d="M12 7.5v5l3.2 2" /></svg>;
-  if (name === "flame") return <svg aria-hidden="true" className={`${className} text-[#2ee77b]`} viewBox="0 0 24 24"><path {...common} d="M12.2 20.2c3.3 0 5.7-2.1 5.7-5.2 0-2.4-1.3-4.2-2.9-5.9-.1 1.8-.8 2.8-2 3.5.1-2.8-1.1-5.4-3.3-7.1.1 2.7-2.3 4.5-2.3 7.6 0 4 2.4 7.1 4.8 7.1Z" /></svg>;
-  if (name === "users") return <svg aria-hidden="true" className={`${className} text-[#2ee77b]`} viewBox="0 0 24 24"><circle {...common} cx="12" cy="8" r="2.8" /><path {...common} d="M6.5 19v-1.1a4.1 4.1 0 0 1 4.1-4.1h2.8a4.1 4.1 0 0 1 4.1 4.1V19M5.2 11.5a2.2 2.2 0 0 0-2 2.2v.6M18.8 11.5a2.2 2.2 0 0 1 2 2.2v.6" /></svg>;
-  if (name === "books") return <svg aria-hidden="true" className={`${className} text-[#2ee77b]`} viewBox="0 0 24 24"><path {...common} d="M5 5.5h5.2A2.8 2.8 0 0 1 13 8.3V19a2.8 2.8 0 0 0-2.8-2.8H5v-10.7ZM19 5.5h-5.2A2.8 2.8 0 0 0 11 8.3V19a2.8 2.8 0 0 1 2.8-2.8H19v-10.7Z" /></svg>;
-  if (name === "check") return <svg aria-hidden="true" className={`${className} text-[#2ee77b]`} viewBox="0 0 24 24"><circle {...common} cx="12" cy="12" r="8.5" /><path {...common} d="m8.3 12.2 2.4 2.4 5-5" /></svg>;
-  if (name === "bell") return <svg aria-hidden="true" className={`${className} text-[#2ee77b]`} viewBox="0 0 24 24"><path {...common} d="M6.5 16.8h11l-1.3-2v-3.2a4.2 4.2 0 0 0-8.4 0v3.2l-1.3 2ZM10.2 19.2h3.6" /></svg>;
-  if (name === "note") return <svg aria-hidden="true" className={`${className} text-[#2ee77b]`} viewBox="0 0 24 24"><path {...common} d="M6 4.8h12v10.3l-3.6 3.6H6V4.8Z" /><path {...common} d="M14.4 18.7v-3.6H18M9 9h6M9 12h4" /></svg>;
-  if (name === "chart") return <svg aria-hidden="true" className={`${className} text-[#2ee77b]`} viewBox="0 0 24 24"><path {...common} d="M5 18V12M10 18V8M15 18V5M20 18H4" /></svg>;
-  if (name === "community") return <svg aria-hidden="true" className={`${className} text-[#2ee77b]`} viewBox="0 0 24 24"><circle {...common} cx="12" cy="8" r="2.5" /><circle {...common} cx="5.5" cy="12" r="2" /><circle {...common} cx="18.5" cy="12" r="2" /><path {...common} d="M8.2 18.5v-1a3.8 3.8 0 0 1 3.8-3.8 3.8 3.8 0 0 1 3.8 3.8v1M7.3 14.2l-1.1 1.1M16.7 14.2l1.1 1.1" /></svg>;
-  if (name === "news") return <svg aria-hidden="true" className={`${className} text-[#2ee77b]`} viewBox="0 0 24 24"><path {...common} d="M5.5 5.2h13v13.6h-13zM8.5 8.5h7M8.5 11.5h7M8.5 14.5h4" /></svg>;
-  if (name === "library") return <svg aria-hidden="true" className={`${className} text-[#2ee77b]`} viewBox="0 0 24 24"><path {...common} d="M5 5.5h3v13H5zM10.5 5.5h3v13h-3zM16 5.5h3v13h-3z" /><path {...common} d="M4 19.5h16" /></svg>;
-  if (name === "book") return <svg aria-hidden="true" className={`${className} text-[#2ee77b]`} viewBox="0 0 24 24"><path {...common} d="M4.8 5.5h5.5a2 2 0 0 1 2 2V19a2 2 0 0 0-2-2H4.8v-11.5ZM19.2 5.5h-5.5a2 2 0 0 0-2 2V19a2 2 0 0 1 2-2h5.5v-11.5Z" /></svg>;
-  return <svg aria-hidden="true" className={`${className} text-[#2ee77b]`} viewBox="0 0 24 24"><circle {...common} cx="12" cy="12" r="3" /><path {...common} d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6 18 18M18 6l-1.4 1.4M7.4 16.6 6 18" /></svg>;
-}
-
 function LibraryIcon() {
   return <svg aria-hidden="true" className="h-6 w-6" fill="none" viewBox="0 0 24 24"><path d="M4.75 5.5h5.5a2 2 0 0 1 2 2v11a2 2 0 0 0-2-2h-5.5v-11ZM19.25 5.5h-5.5a2 2 0 0 0-2 2v11a2 2 0 0 1 2-2h5.5v-11Z" stroke="currentColor" strokeLinejoin="round" strokeWidth="1.7" /><path d="M7.5 8.5h2M14.5 8.5h2" stroke="currentColor" strokeLinecap="round" strokeWidth="1.5" /></svg>;
-}
-
-function MessageBubbleIcon() {
-  return <svg aria-hidden="true" className="h-7 w-7" fill="none" viewBox="0 0 24 24"><path d="M4.25 5.5a2 2 0 0 1 2-2h11.5a2 2 0 0 1 2 2v8.25a2 2 0 0 1-2 2H11l-4.25 3.25v-3.25h-.5a2 2 0 0 1-2-2V5.5Z" fill="currentColor" /><path d="m8 10.25 2.25 1.5 2.35-2.65 1.55 1.1 2.1-2.2" stroke="#07100b" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.35" /></svg>;
 }
 
 function CommunityIcon() {
@@ -360,14 +314,6 @@ function CompletedClockIcon() {
   return <svg aria-hidden="true" className="h-[18px] w-[18px] shrink-0" fill="none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5" stroke="currentColor" strokeWidth="1.6" /><path d="M12 7.8v4.7l3 1.8" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.6" /></svg>;
 }
 
-function CompletedReviewIcon() {
-  return <svg aria-hidden="true" className="h-[18px] w-[18px] shrink-0" fill="none" viewBox="0 0 24 24"><path d="M6 4.8h12v11H10l-4 3.3V4.8Z" stroke="currentColor" strokeLinejoin="round" strokeWidth="1.5" /><path d="M9 8.5h6M9 11.5h4" stroke="currentColor" strokeLinecap="round" strokeWidth="1.5" /></svg>;
-}
-
-function CompletedStarIcon() {
-  return <svg aria-hidden="true" className="h-[19px] w-[19px] shrink-0" fill="none" viewBox="0 0 24 24"><path d="m12 4.5 2.3 4.7 5.2.8-3.8 3.7.9 5.2-4.6-2.5-4.6 2.5.9-5.2-3.8-3.7 5.2-.8L12 4.5Z" stroke="currentColor" strokeLinejoin="round" strokeWidth="1.5" /></svg>;
-}
-
 const readerStats = [
   { value: "128", label: "เรื่องในชั้นหนังสือ", icon: LibraryIcon },
   { value: "56", label: "เรื่องที่ชอบ", icon: HeartOutlineIcon },
@@ -394,18 +340,23 @@ const newEpisodeStories = [
   { title: "Sky of Tomorrow", author: "AkiStudio", episode: 27, time: "3 ชั่วโมงที่แล้ว", image: "/images/book-sky-tomorrow.webp" },
   { title: "Love in Parallel (Harry Potter)", author: "felixs", episode: 45, time: "เมื่อวาน", image: "/images/book-love-parallel.webp" },
   { title: "The Villain's Side (Harry Potter)", author: "sorayoru", episode: 40, time: "เมื่อวาน", image: "/images/book-villains-side.webp" },
-];
+].map((story) => {
+  const book = findCatalogBook(story.title);
+  return { ...story, author: book?.author ?? story.author, image: book?.image ?? story.image };
+});
 
 const discoveryBooks = discoverySections.flatMap((section) => section.books);
+const writingCounts = new Map(getWriterDirectory().map(writer => [writer.name, writer.workCount]));
 const latestHomeUpdates = [
   ...newEpisodeStories,
+  { title: "แฟนฟิคยูริ: ดาวตกนอกหน้าต่าง (Genshin Impact)", episode: 1, time: "เมื่อวาน" },
   { title: "Pixel Heart", episode: 23, time: "2 วันที่แล้ว" },
   { title: "พันธนาการทิวลิป", episode: 37, time: "2 วันที่แล้ว" },
   { title: "แสงระหว่างบรรทัด", episode: 43, time: "3 วันที่แล้ว" },
   { title: "สอนใจในหน้าร้อน", episode: 29, time: "3 วันที่แล้ว" },
 ];
 const latestUpdatedBooks = latestHomeUpdates.flatMap((story) => {
-  const book = discoveryBooks.find(({ title }) => title === story.title);
+  const book = findCatalogBook(story.title);
   return book ? [{ ...book, episodes: String(story.episode), latestUpdate: story.time }] : [];
 });
 
@@ -418,6 +369,12 @@ const moreLatestUpdates = [
   { title: "มังกรแห่งเกาะลอยฟ้า", time: "5 วันที่แล้ว" },
   { title: "Our Classroom (SEVENTEEN)", time: "6 วันที่แล้ว" },
   { title: "จดหมายจากห้องปิดตาย", time: "6 วันที่แล้ว" },
+  { title: "ผู้พิทักษ์ประตูหมอก", time: "1 สัปดาห์ที่แล้ว" },
+  { title: "คดีเงาในคฤหาสน์หมอก", time: "1 สัปดาห์ที่แล้ว" },
+  { title: "การ์ตูนแฟนตาซี: มังกรเหนือเมฆา", time: "1 สัปดาห์ที่แล้ว" },
+  { title: "แฟนฟิคยูริ: แสงอาทิตย์ของฉัน (Genshin Impact)", time: "1 สัปดาห์ที่แล้ว" },
+  { title: "The Clockwork Garden", time: "1 สัปดาห์ที่แล้ว" },
+  { title: "การ์ตูนไซไฟ: นครโฮโลแกรม", time: "1 สัปดาห์ที่แล้ว" },
 ].flatMap(({ title, time }) => {
   const book = findCatalogBook(title);
   return book ? [{ ...book, latestUpdate: time }] : [];
@@ -454,17 +411,18 @@ const popularRankingBooks: Record<PopularRange, Book[]> = {
   month: getUniqueBooks([...sections[1].books ?? [], ...sections[3].books ?? [], ...sections[2].books ?? []], 10),
 };
 
-const homeContinueBooks = getUniqueBooks(continueSections.slice(0, 2).flatMap(section => section.books ?? [])).slice(0, 8);
-const homeForYouBooks = getUniqueBooks(forYouSections.slice(0, 2).flatMap(section => section.books ?? [])).slice(0, 8);
+const homeContinueBooks = getUniqueBooks(continueSections.slice(0, 3).flatMap(section => section.books ?? []));
+const publicCatalogByViews = catalogByViews.filter((book) => !isAgeRestrictedGenre(book.category));
+const homeForYouBooks = selectSwipeBooks([...forYouSections.flatMap(section => section.books ?? []), ...publicCatalogByViews]);
 
 const homeCollectionPath = "/read?homeSection=";
 const recentlyOpenedSection = "recently-opened";
 type HomeCollection = { title: string; books: Book[]; membersOnly: boolean; publicCards: boolean };
 
 const homeCollections = {
-  "continue-reading": { title: "อ่านต่อ", books: getUniqueBooks(continueSections.slice(0, 3).flatMap(section => section.books ?? [])), membersOnly: true, publicCards: false },
-  "for-you": { title: "สำหรับคุณ", books: getUniqueBooks(forYouSections.flatMap(section => section.books ?? [])), membersOnly: true, publicCards: false },
-  trending: { title: "กำลังมาแรง", books: getUniqueBooks([...popularRankingBooks.week, ...catalogByViews], 60), membersOnly: false, publicCards: true },
+  "continue-reading": { title: "อ่านต่อ", books: homeContinueBooks, membersOnly: true, publicCards: false },
+  "for-you": { title: "สำหรับคุณ", books: homeForYouBooks, membersOnly: true, publicCards: false },
+  trending: { title: "กำลังมาแรง", books: getUniqueBooks([...popularRankingBooks.week, ...publicCatalogByViews], 60), membersOnly: false, publicCards: true },
   "new-stories": { title: "เรื่องใหม่", books: getUniqueBooks([...(homeNewStories.books ?? []), ...newCatalogBooks]), membersOnly: false, publicCards: true },
   "completed-stories": { title: "เรื่องจบแล้ว", books: getUniqueBooks([...(homeCompletedStories.books ?? []), ...completedCatalogBooks]), membersOnly: false, publicCards: true },
   "latest-updates": { title: "อัปเดตล่าสุด", books: [...latestUpdatedBooks, ...moreLatestUpdates], membersOnly: false, publicCards: true },
@@ -656,8 +614,6 @@ function CompletedReadingStatsCard() {
   const stats = [
     { label: "จบในเดือนนี้", value: "12", icon: CompletedCalendarIcon },
     { label: "ชั่วโมงที่อ่าน", value: "320", icon: CompletedClockIcon },
-    { label: "รีวิวที่เขียน", value: "28", icon: CompletedReviewIcon },
-    { label: "คะแนนเฉลี่ย", value: "4.8", icon: CompletedStarIcon },
   ];
 
   return (
@@ -687,44 +643,6 @@ function CompletedReadingStatsCard() {
             </div>
           </div>
         ))}
-      </div>
-    </section>
-  );
-}
-
-function LatestCompletedReviewsCard() {
-  const completedBooks = completedSections[0].books?.slice(0, 3) ?? [];
-
-  return (
-    <section aria-labelledby="latest-completed-reviews-title" className="ds-section p-3">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2">
-          <SimpleTitleIcon className="h-5 w-5 shrink-0" name="star" />
-          <h2 className="sidebar-title" id="latest-completed-reviews-title">รอรีวิวจากคุณ</h2>
-        </div>
-        <Link aria-label="ดูเรื่องที่รอรีวิวจากคุณทั้งหมด" className="sidebar-link inline-flex shrink-0 items-center gap-1 transition hover:text-[#9bffc0]" href="/read?section=completed-reviews">ดูทั้งหมด <span aria-hidden="true">→</span></Link>
-      </div>
-
-      <div className="mt-2 divide-y divide-white/[0.08]">
-        {completedBooks.map((book, index) => {
-          const displayTitle = getDisplayBookTitle(book);
-          const completedAgo = index + 1;
-
-          return (
-            <Link aria-label={`เปิดเรื่อง ${displayTitle}`} className="group flex min-w-0 gap-2.5 rounded-[5px] py-2 first:pt-1 last:pb-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#29ef82]" href={`/read?title=${encodeURIComponent(book.title)}`} key={book.title}>
-              <div className="flex min-w-0 gap-2.5">
-                <Image alt={`ปกหนังสือ ${displayTitle}`} className="h-[42px] w-[32px] shrink-0 rounded-[4px] object-cover" height={42} src={book.image} width={32} />
-                <div className="min-w-0 flex-1">
-                  <span className="sidebar-item-title block truncate transition group-hover:text-white" title={displayTitle}>{displayTitle}</span>
-                  <p className="sidebar-meta truncate text-white/45">{book.author}</p>
-                  <div className="mt-0.5">
-                    <p className="sidebar-caption truncate text-white/50">อ่านจบเมื่อ {completedAgo} วันที่แล้ว</p>
-                  </div>
-                </div>
-              </div>
-            </Link>
-          );
-        })}
       </div>
     </section>
   );
@@ -913,7 +831,10 @@ const followedStories = [
   { title: "ภาพถ่ายในสายฝน", author: "AkiStudio", episodes: "19 ตอน", image: "/images/book-photographs-rain.webp" },
   { title: "Sky of Tomorrow", author: "AkiStudio", episodes: "26 ตอน", image: "/images/book-sky-tomorrow.webp" },
   { title: "City of Echoes", author: "Moonlit", episodes: "29 ตอน", image: "/images/book-city-echoes.webp" },
-];
+].map((story) => {
+  const book = findCatalogBook(story.title);
+  return { ...story, author: book?.author ?? story.author, image: book?.image ?? story.image };
+});
 
 const unreadFollowedStories = [
   { title: "สอนใจในหน้าร้อน", author: "Moonlit", newEpisodes: "+5 ตอนใหม่", image: "/images/book-summer-lessons.webp" },
@@ -921,11 +842,14 @@ const unreadFollowedStories = [
   { title: "The Villain's Side (Harry Potter)", author: "Kuroi", newEpisodes: "+3 ตอนใหม่", image: "/images/book-villains-side.webp" },
   { title: "City of Echoes", author: "Moonlit", newEpisodes: "+2 ตอนใหม่", image: "/images/book-city-echoes.webp" },
   { title: "UnderCity", author: "HannaDawn", newEpisodes: "+1 ตอนใหม่", image: "/images/book-parallel-world.webp" },
-];
+].map((story) => {
+  const book = findCatalogBook(story.title);
+  return { ...story, author: book?.author ?? story.author, image: book?.image ?? story.image };
+});
 
 function FollowedSummaryCard() {
   const stats = [
-    { label: "นักเขียน", value: "18", unit: "คน" },
+    { label: "นามปากกา", value: String(followedContentWriters.length), unit: "ชื่อ" },
     { label: "เรื่อง", value: "24", unit: "เรื่อง" },
     { label: "ตอนใหม่", value: "7", unit: "ตอน" },
   ];
@@ -1148,56 +1072,6 @@ function UnreadFollowedStoriesCard() {
   );
 }
 
-function ReaderReviewsCard() {
-  return (
-    <section aria-labelledby="homepage-reader-reviews-title" className="ds-section p-3" id="homepage-reader-reviews">
-      <div className="flex items-center gap-2">
-        <span className="text-[#eafff3]"><MessageBubbleIcon /></span>
-        <h2 className="sidebar-title" id="homepage-reader-reviews-title">รีวิวจากผู้อ่าน</h2>
-        <Link aria-label="ดูรีวิวจากผู้อ่านทั้งหมด" className="sidebar-link ml-auto inline-flex shrink-0 items-center gap-1 transition hover:text-[#9bffc0]" href="/read#reader-reviews">ดูทั้งหมด <span aria-hidden="true">→</span></Link>
-      </div>
-
-      <div className="mt-3 space-y-2.5">
-        {featuredReaderReviews.map((review) => (
-          <Link
-            aria-label={`เปิดรีวิวเรื่อง ${review.book} โดย ${review.name}`}
-            className="group relative block overflow-hidden rounded-[8px] border border-white/[0.1] bg-[#101714] p-2.5 transition hover:border-[#2ee77b]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#29ef82]"
-            href={`/read?title=${encodeURIComponent(review.book)}#reader-reviews`}
-            key={review.name}
-          >
-            <Image alt="" className="object-cover opacity-80 transition duration-500 group-hover:scale-105" fill sizes="260px" src="/images/reader-welcome-bg.webp" />
-            <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgba(3,20,13,.78),rgba(3,20,13,.36),rgba(3,20,13,.72))]" />
-            <div className="relative flex items-center gap-2.5">
-              <Image alt={`รูปโปรไฟล์ ${review.name}`} className="h-10 w-10 shrink-0 rounded-full object-cover ring-1 ring-[#22df91] ring-offset-1 ring-offset-[#0d1915]" height={40} src={review.avatar} width={40} />
-              <div className="min-w-0">
-                <p className="sidebar-item-title truncate text-white/85">{review.name}</p>
-                <div aria-label="ให้คะแนน 5 ดาว" className="mt-0.5 text-[12px] leading-none tracking-[0.1em] text-[#ffd75a]">★★★★★</div>
-              </div>
-              <span aria-hidden="true" className="ml-auto self-start pt-0.5 text-[30px] font-semibold leading-none text-white/75">“</span>
-            </div>
-
-            <p className="sidebar-body relative mt-2.5 line-clamp-3 text-white/80">{review.quote}</p>
-
-            <div className="relative mt-2.5 grid grid-cols-[58px_minmax(0,1fr)_52px] items-center gap-2 rounded-[6px] border border-[#174035] bg-[#0b1512]/85 p-1.5 transition group-hover:border-[#23775b]">
-              <div className="relative aspect-[3/4] overflow-hidden rounded-[4px] bg-[#18211d]">
-                <Image alt={`ปกหนังสือ ${review.book}`} className="object-cover" fill sizes="58px" src={review.cover} />
-              </div>
-              <div className="min-w-0">
-                <p className="sidebar-item-title truncate text-white/90" title={review.book}>{review.book}</p>
-                <p className="sidebar-meta mt-0.5 truncate text-white/45">โดย {review.author}</p>
-              </div>
-              <div className="sidebar-meta flex items-center justify-end gap-1 border-l border-white/[0.08] pl-2 text-white/75">
-                <span aria-hidden="true" className="text-[19px] leading-none text-[#ff5276]">♥</span>
-                <span>{review.likes}</span>
-              </div>
-            </div>
-          </Link>
-        ))}
-      </div>
-    </section>
-  );
-}
-
 function ArnSpaceNewsCard() {
   return (
     <section aria-labelledby="homepage-arn-space-news-title" className="ds-section p-3" id="homepage-arn-space-news">
@@ -1269,7 +1143,7 @@ function WriterCard({ writer, showFollowButton = false, compact = false }: { wri
         </div>
         <h3 className={`mt-2 truncate font-medium text-white transition group-hover:text-[#9bffc0] ${compact ? "text-[11px]" : "text-[12px]"}`} title={writer.name}>{writer.name}</h3>
         {compact ? (
-          <p className="mt-1 truncate text-[10px] text-white/50">{writer.works} เรื่อง</p>
+          <p className="mt-1 truncate text-[10px] text-white/50">{writingCounts.get(writer.name) ?? writer.works} เรื่อง</p>
         ) : (
           <p className="truncate text-[11px] text-white/50">{writer.type}</p>
         )}
@@ -1298,14 +1172,13 @@ const bookModes = {
   cartoon: { label: "การ์ตูน", href: "/read/cartoon" },
 };
 
-function HomeBookCard({ book, showReadingProgress = false, progressIndex = 0, isGuest = false, rank }: { book: Book; showReadingProgress?: boolean; progressIndex?: number; isGuest?: boolean; rank?: number }) {
+function HomeBookCard({ book, showReadingProgress = false, progressIndex = 0, isGuest = false, rank, coverSizes }: { book: Book; showReadingProgress?: boolean; progressIndex?: number; isGuest?: boolean; rank?: number; coverSizes?: string }) {
   const statusTitle = getDisplayBookTitle(book);
   const displayTitle = isGuest
     ? getDisplayBookTitle(book, fanficFandomByCategory[book.category] ?? "Original Universe")
     : statusTitle;
-  const mode = book.readMode ?? getBookMode(book);
+  const mode = book.readMode ?? getCatalogBookMode(book);
   const bookMode = bookModes[mode];
-  const isChat = book.format === "chat";
   const rankLabel = rank === undefined ? "" : `อันดับ ${rank}, `;
   const progressValues = [60, 42, 74, 55, 88, 35];
   const progress = progressValues[progressIndex % progressValues.length];
@@ -1314,12 +1187,13 @@ function HomeBookCard({ book, showReadingProgress = false, progressIndex = 0, is
 
   return (
     <BookCard
-      ariaLabel={isGuest ? `${rankLabel}เปิดเรื่อง ${displayTitle}, ${bookMode.label}${isChat ? ", แบบแชท" : ""}` : `เปิดเรื่อง ${book.title}`}
+      ariaLabel={isGuest ? `${rankLabel}เปิดเรื่อง ${displayTitle}, ${bookMode.label}` : `เปิดเรื่อง ${book.title}`}
       book={book}
+      coverSizes={coverSizes}
       coverTitle={isGuest ? displayTitle : book.title}
       displayTitle={displayTitle}
-      href={`${isGuest ? bookMode.href : "/read"}?title=${encodeURIComponent(book.linkTitle ?? book.title)}`}
-      mode={book.readMode ?? getCatalogBookMode(book)}
+      href={`${bookMode.href}?title=${encodeURIComponent(book.linkTitle ?? book.title)}`}
+      mode={mode}
       rank={rank}
       statusTitle={statusTitle}
     >
@@ -1363,7 +1237,7 @@ function HomeBookSection({ id, title, subtitle, books, icon, ranked = false, pub
         {!ranked && <HomeViewAllLink href={homeCollectionPath + id} title={title} />}
       </div>
       <div className={`${homeStyles.swipeRow} ds-book-grid grid-cols-6 gap-ds-3 xl:grid`} data-home-book-grid="true" data-home-ranking={ranked ? "true" : undefined} data-home-single-row={singleDesktopRow || undefined}>
-        {books.map((book, index) => (
+        {selectSwipeBooks(books).map((book, index) => (
           <HomeBookCard
             key={book.readMode ? `${book.readMode}:${book.title}` : book.title}
             book={book}
@@ -1386,93 +1260,51 @@ export function HomeBookDiscovery({ isGuest }: { isGuest: boolean }) {
       <div className="mx-auto max-w-[1400px] space-y-ds-8 bg-arn-canvas px-ds-2 pb-ds-8 pt-ds-6 text-arn-text" id="discover">
         {!isGuest && (
           <>
-            <HomeBookSection id="continue-reading" title="อ่านต่อ" subtitle={continueSections[0].subtitle} books={homeContinueBooks} icon="bookmark" publicCards={false} showProgress singleDesktopRow />
+            <HomeBookSection id="continue-reading" title="อ่านต่อ" subtitle={continueSections[0].subtitle} books={[...homeContinueBooks, ...recentBooks]} icon="bookmark" publicCards={false} showProgress singleDesktopRow />
             <HomeBookSection id="for-you" title="สำหรับคุณ" subtitle={forYouSections[0].subtitle} books={homeForYouBooks} icon="sparkle" publicCards={false} singleDesktopRow />
           </>
         )}
-        <HomeBookSection id="trending" title="กำลังมาแรง" subtitle="เรื่องมาแรงประจำสัปดาห์จากข้อมูลตัวอย่าง" books={popularRankingBooks.week.slice(0, 8)} icon="flame" publicCards={false} singleDesktopRow />
+        <HomeBookSection id="trending" title="กำลังมาแรง" subtitle="เรื่องมาแรงประจำสัปดาห์จากข้อมูลตัวอย่าง" books={homeCollections.trending.books} icon="flame" publicCards={false} singleDesktopRow />
         <HomeBookSection id="top-20" title="Top 20 ยอดนิยม" subtitle="นิยาย แฟนฟิค และการ์ตูน เรียงตามยอดอ่านจากข้อมูลตัวอย่าง" books={homeRanking.books ?? []} icon="chart" ranked />
         <QuickExplore />
         <HomeBookSection id="new-stories" title="เรื่องใหม่" subtitle={homeNewStories.subtitle} books={homeNewStories.books ?? []} icon="note" />
         <HomeBookSection id="completed-stories" title="เรื่องจบแล้ว" subtitle={homeCompletedStories.subtitle} books={homeCompletedStories.books ?? []} icon="check" />
-        <HomeBookSection id="latest-updates" title="อัปเดตล่าสุด" subtitle="เรื่องที่เพิ่งลงตอนใหม่" books={latestUpdatedBooks} icon="bell" singleDesktopRow />
-        <HomeBookSection id={recentlyOpenedSection} title="อ่านล่าสุด" subtitle="เรื่องที่คุณเปิดล่าสุด เรียงจากใหม่ไปเก่า" books={recentBooks.slice(0, 8)} icon="clock" singleDesktopRow />
+        <HomeBookSection id="latest-updates" title="อัปเดตล่าสุด" subtitle="เรื่องที่เพิ่งลงตอนใหม่" books={homeCollections["latest-updates"].books} icon="bell" singleDesktopRow />
+        <HomeBookSection id={recentlyOpenedSection} title="อ่านล่าสุด" subtitle="เรื่องที่คุณเปิดล่าสุด เรียงจากใหม่ไปเก่า" books={recentBooks} icon="clock" singleDesktopRow />
       </div>
       <CommunitySection />
     </>
   );
 }
 
-const homeCollectionPageSize = 24;
-
 function homeCollectionHref(section: string, page: number) {
   return homeCollectionPath + encodeURIComponent(section) + (page > 1 ? `&page=${page}` : "");
-}
-
-function HomeCollectionPagination({ section, page, pageCount }: { section: string; page: number; pageCount: number }) {
-  const pageNumbers = Array.from(new Set([1, page - 1, page, page + 1, pageCount]))
-    .filter(number => number >= 1 && number <= pageCount)
-    .sort((a, b) => a - b);
-  const linkClass = "ds-button-secondary inline-flex min-h-11 min-w-11 items-center justify-center px-ds-2 text-ds-body-sm";
-  const pageHref = (number: number) => `${homeCollectionHref(section, number)}#home-collection-title`;
-
-  return (
-    <nav aria-label="เลือกหน้ารายการเรื่อง" className="mt-ds-8 flex flex-wrap items-center justify-center gap-ds-2">
-      {page > 1 && <Link aria-label="หน้าก่อนหน้า" className={linkClass} href={pageHref(page - 1)}>←</Link>}
-      {pageNumbers.map((number, index) => (
-        <Fragment key={number}>
-          {index > 0 && number - pageNumbers[index - 1] > 1 && <span aria-hidden="true" className="text-arn-muted">…</span>}
-          {number === page ? (
-            <span aria-current="page" aria-label={`หน้า ${number}`} className="inline-grid min-h-11 min-w-11 place-items-center rounded-ds-md border border-arn-border-strong bg-arn-raised px-ds-2 text-ds-body-sm font-semibold text-arn-accent">{number}</span>
-          ) : (
-            <Link aria-label={`หน้า ${number}`} className={linkClass} href={pageHref(number)}>{number}</Link>
-          )}
-        </Fragment>
-      ))}
-      {page < pageCount && <Link aria-label="หน้าถัดไป" className={linkClass} href={pageHref(page + 1)}>→</Link>}
-    </nav>
-  );
 }
 
 export function HomeBookCollection({ section, page = 1 }: { section: string; page?: number }) {
   const isLoggedIn = useHomeAuth();
   const isReadingHistory = section === recentlyOpenedSection;
-  const recentBooks = useReadingHistory(isReadingHistory);
+  const isContinueReading = section === "continue-reading";
+  const recentBooks = useReadingHistory(isReadingHistory || isContinueReading);
   const collection: HomeCollection | undefined = isReadingHistory
     ? { title: "อ่านล่าสุด", books: recentBooks, membersOnly: false, publicCards: true }
-    : Object.prototype.hasOwnProperty.call(homeCollections, section) ? homeCollections[section as HomeCollectionId] : undefined;
-  const showBooks = collection && (!collection.membersOnly || isLoggedIn === true);
-  const title = collection?.title ?? "ไม่พบหมวดนี้";
-  const bookCount = collection?.books.length ?? 0;
-  const pageCount = Math.max(1, Math.ceil(bookCount / homeCollectionPageSize));
-  const currentPage = Math.min(page, pageCount);
-  const offset = (currentPage - 1) * homeCollectionPageSize;
-
+    : isContinueReading
+      ? { ...homeCollections["continue-reading"], books: getUniqueBooks([...homeContinueBooks, ...recentBooks]) }
+      : Object.prototype.hasOwnProperty.call(homeCollections, section) ? homeCollections[section as HomeCollectionId] : undefined;
   return (
-    <div data-home-page className={`ds-page-shell min-h-screen ${isLoggedIn ? homeStyles.memberPage : homeStyles.page}`}>
-      <CompactPageHeader backHref={collection ? `/#${section}` : "/"} backLabel="กลับหน้าหลัก" brandHref="/" context="หน้ารวมเรื่อง" title={title} />
-      <main className="mx-auto max-w-[1400px] px-ds-4 py-ds-8 md:px-ds-6" aria-labelledby="home-collection-title">
-        <h1 className="scroll-mt-ds-4 text-ds-h2 md:text-ds-h1" id="home-collection-title">{title}</h1>
-        {showBooks && bookCount === 0 ? (
-          <p className="ds-card mt-ds-6 p-ds-4 text-ds-body-sm text-arn-muted">ยังไม่มีเรื่องในหมวดนี้</p>
-        ) : showBooks ? (
-          <>
-            <p className="mt-ds-2 text-ds-body-sm text-arn-muted">แสดง {offset + 1}–{Math.min(offset + homeCollectionPageSize, bookCount)} จาก {bookCount} เรื่อง</p>
-            <div className="ds-book-grid mt-ds-6 grid grid-cols-2 gap-ds-3 md:grid-cols-3 xl:grid-cols-7 2xl:grid-cols-8">
-              {collection.books.slice(offset, offset + homeCollectionPageSize).map((book, index) => (
-                <HomeBookCard book={book} isGuest={collection.publicCards} key={book.readMode ? `${book.readMode}:${book.title}` : book.title} progressIndex={offset + index} showReadingProgress={section === "continue-reading"} />
-              ))}
-            </div>
-            {pageCount > 1 && <HomeCollectionPagination section={section} page={currentPage} pageCount={pageCount} />}
-          </>
-        ) : collection?.membersOnly && isLoggedIn === false ? (
-          <Link className="ds-button-primary mt-ds-4 inline-flex min-h-11 items-center px-ds-4" href={`/login?returnTo=${encodeURIComponent(homeCollectionHref(section, currentPage))}`}>เข้าสู่ระบบเพื่อดูรายการ</Link>
-        ) : collection ? (
-          <p role="status" className="mt-ds-4 text-ds-body-sm text-arn-muted">กำลังโหลดรายการ</p>
-        ) : null}
-      </main>
-      <Footer responsive />
-    </div>
+    <CollectionPage
+      backHref={collection ? `/#${section}` : "/"}
+      backLabel="กลับหน้าหลัก"
+      href={(number) => homeCollectionHref(section, number)}
+      isLoggedIn={isLoggedIn}
+      items={collection?.books}
+      membersOnly={collection?.membersOnly}
+      page={page}
+      renderItems={(books, offset) => books.map((book, index) => (
+        <HomeBookCard book={book} coverSizes={collectionCoverSizes} isGuest={collection?.publicCards} key={book.readMode ? `${book.readMode}:${book.title}` : book.title} progressIndex={offset + index} showReadingProgress={section === "continue-reading"} />
+      ))}
+      title={collection?.title ?? "ไม่พบหมวดนี้"}
+    />
   );
 }
 
@@ -1568,10 +1400,7 @@ export default function BookDiscovery({ selectedCategory, showSidebar = true, is
                   <CommunityTopicsCard compact useSimpleSidebarIcon />
                 </>
               ) : selectedCategory === "เรื่องจบแล้ว" ? (
-                <>
-                  <LatestCompletedReviewsCard />
-                  <CompletedSavedCard />
-                </>
+                <CompletedSavedCard />
               ) : selectedCategory === "จากที่ติดตาม" ? (
                 <>
                   <LatestFollowingUpdatesCard />
@@ -1579,10 +1408,7 @@ export default function BookDiscovery({ selectedCategory, showSidebar = true, is
                   <TodayFollowingUpdatesCard />
                 </>
               ) : (
-                <>
-                  <ReaderReviewsCard />
-                  <CommunityTopicsCard />
-                </>
+                <CommunityTopicsCard />
               )}
             </>
           )}

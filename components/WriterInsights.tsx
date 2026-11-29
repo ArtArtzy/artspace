@@ -5,14 +5,12 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
-import { faHouse, faFolderOpen, faChartSimple, faComment, faCalendarDays, faEye, faUsers, faBookmark, faArrowUp, faHeart, faArrowRight, faShieldHalved, faMagnifyingGlass, faTags, faBookOpen, faLink, faEllipsis, faChevronDown, faCircleCheck, faXmark } from "@fortawesome/free-solid-svg-icons";
-import UnbuiltPageModal from "./UnbuiltPageModal";
-import type { UnbuiltPage } from "@/data/unbuilt-pages";
+import { faHouse, faChartSimple, faComment, faCalendarDays, faEye, faUsers, faBookmark, faArrowUp, faHeart, faShieldHalved, faMagnifyingGlass, faTags, faBookOpen, faLink, faEllipsis, faChevronDown, faCircleCheck, faXmark } from "@fortawesome/free-solid-svg-icons";
 import { insightProjects, periods, chapterTitles, sources, formatCount, dateLabel, insightDates } from "@/data/writer-insights";
+import WriterStudioNav from "./WriterStudioNav";
 import shell from "./WriterStudioShell.module.css";
 import styles from "./WriterInsights.module.css";
 
-const navigation = [["ภาพรวม", faHouse, "home"], ["เรื่องของฉัน", faFolderOpen, "projects"], ["ข้อมูลเชิงลึก", faChartSimple, "insights"], ["ความคิดเห็น", faComment, "comments"], ["ตารางเผยแพร่", faCalendarDays, "schedule"]] as const;
 const sourceIcons: Record<string, IconDefinition> = {
   "หน้าแรก": faHouse,
   "ค้นหา": faMagnifyingGlass,
@@ -59,8 +57,6 @@ export default function WriterInsights() {
   const [activePoint, setActivePoint] = useState<number | null>(null);
   const [hoveredTrend, setHoveredTrend] = useState<number | null>(null);
   const [hoveredChapter, setHoveredChapter] = useState<number | null>(null);
-  const [showAllChapters, setShowAllChapters] = useState(false);
-  const [pending, setPending] = useState<UnbuiltPage | null>(null);
   useEffect(() => {
     const dialog = projectDialogRef.current;
     if (!isProjectPickerOpen || !dialog) return;
@@ -73,12 +69,6 @@ export default function WriterInsights() {
       document.body.style.overflow = previousOverflow;
     };
   }, [isProjectPickerOpen]);
-  useEffect(() => {
-    if (!pending) return;
-    const close = (event: KeyboardEvent) => { if (event.key === "Escape") setPending(null); };
-    window.addEventListener("keydown", close); return () => window.removeEventListener("keydown", close);
-  }, [pending]);
-  const openFeature = (name: string, code: string) => setPending({ name, code: "WRITE-" + code.toUpperCase(), url: "/write/" + code, trigger: name, status: "ยังไม่ได้ทำ" });
   const project = insightProjects.find(item => item.id === projectId)!;
   const period = periods.find(item => item.days === days)!;
   const total = Math.round(project.total * period.factor);
@@ -103,16 +93,10 @@ export default function WriterInsights() {
   const pointDate = new Date(start); pointDate.setUTCDate(start.getUTCDate() + selectedPoint);
   const chapters = chapterTitles.map((title, i) => ({ title: project.id === "sky" ? ["จุดเริ่มต้นใหม่", "ท้องฟ้าที่เปลี่ยนไป", "ผู้มาเยือน", "ประตูแห่งวันพรุ่งนี้", "โลกคู่ขนาน", "แสงแห่งความหวัง", "คำตอบจากดวงดาว", "ใต้ฟ้าเดียวกัน"][i] : title, number: project.chapters - 7 + i, views: Math.round(total * [.043, .051, .048, .039, .047, .058, .067, .077][i]), completion: Math.min(96, project.completion + [-5, -3, 1, -2, 3, 4, 8, 14][i]), comments: Math.round(project.comments * period.factor * [.04, .05, .06, .04, .07, .09, .11, .147][i]) }));
   const chapterCeiling = chapterMetric === "ยอดอ่าน" ? Math.ceil(Math.max(...chapters.map(item => item.views), 1) / 10000) * 10000 : chapterMetric === "ความคิดเห็น" ? Math.ceil(Math.max(...chapters.map(item => item.comments), 1) / 10) * 10 : 100;
-  const ranked = [...chapters].sort((a, b) => b.views - a.views);
   const currentChapter = chapters[chapterIndex];
   const audiences = demographic === "ความสนใจ" ? [["โรแมนติก", 68], ["แฟนตาซี", 52], ["ดราม่า", 46], ["ย้อนยุค", 38]] as const : demographic === "ช่วงอายุ" ? [["18–24 ปี", 42], ["25–34 ปี", 32], ["35–44 ปี", 16], ["45 ปีขึ้นไป", 10]] as const : [["ไทย", 86], ["ลาว", 6], ["สิงคโปร์", 4], ["ประเทศอื่น ๆ", 4]] as const;
-  const comparisons = [
-    { label: "ยอดอ่าน", value: formatCount(currentChapter.views), change: chapterIndex > 0 ? Math.round((currentChapter.views / chapters[chapterIndex - 1].views - 1) * 100) : null, unit: "%", icon: faEye },
-    { label: "อัตราอ่านจบ", value: currentChapter.completion + "%", change: chapterIndex > 0 ? currentChapter.completion - chapters[chapterIndex - 1].completion : null, unit: " จุด", icon: faShieldHalved },
-    { label: "ความคิดเห็น", value: String(currentChapter.comments), change: chapterIndex > 0 ? currentChapter.comments - chapters[chapterIndex - 1].comments : null, unit: "", icon: faComment },
-  ];
   return <main className={shell.stage + " " + shell.overviewStage + " " + styles.stage}><div className={shell.layout + " " + styles.layout}>
-    <aside className={"ds-card " + shell.navigation + " " + shell.overviewNavigation + " " + styles.navigation}><h2 className="text-ds-h3">Writer Studio</h2><nav aria-label="เมนูนักเขียน">{navigation.map(([label, icon, id]) => <Link key={id} href={id === "home" ? "/write" : "/write/" + id} aria-current={id === "insights" ? "page" : undefined} className={shell.navItem + " " + (id === "insights" ? shell.activeNav : "")}><Icon icon={icon} />{label}</Link>)}</nav><div className={shell.quote}>ข้อมูลที่ดี<br />ทำให้เรื่องราวของคุณ<br />ไปได้ไกลกว่าเดิม<span>— ARN SPACE —</span></div></aside>
+    <aside className={"ds-card " + shell.navigation + " " + shell.overviewNavigation + " " + styles.navigation}><h2 className="text-ds-h3">Writer Studio</h2><WriterStudioNav active="insights" /><div className={shell.quote}>ข้อมูลที่ดี<br />ทำให้เรื่องราวของคุณ<br />ไปได้ไกลกว่าเดิม<span>— ARN SPACE —</span></div></aside>
     <div className={styles.center}>
       <header className={styles.heading}><div><h1 className="text-ds-h1"><Icon icon={faChartSimple} /> ข้อมูลเชิงลึก</h1><p className="text-ds-body-sm text-arn-muted">เข้าใจผลงานและผู้อ่านของคุณให้ลึกขึ้น</p><span className={styles.demo}>ข้อมูลตัวอย่าง · ยังไม่เชื่อมต่อสถิติจริง</span></div><div className={styles.periodControl}><Tabs items={periods.map(item => item.label)} value={period.label} label="ช่วงเวลาของข้อมูล" onChange={label => { setDays(periods.find(item => item.label === label)!.days); setActivePoint(null); setHoveredTrend(null); setHoveredChapter(null); }} /><span className={styles.dateRange}><Icon icon={faCalendarDays} /> {dateLabel(start)} – {dateLabel(end)}</span></div></header>
       <section className={"ds-card " + styles.projectPicker} aria-labelledby="project-picker-title">
@@ -139,11 +123,7 @@ export default function WriterInsights() {
           <Panel title="ข้อมูลผู้อ่าน" icon={faCalendarDays}><Tabs items={["ความสนใจ", "ช่วงอายุ", "ประเทศ"]} value={demographic} onChange={setDemographic} label="ประเภทข้อมูลผู้อ่าน" /><div className={styles.audiences}>{audiences.map(([label, value]) => <div key={label}><span>{label}</span><progress value={value} max={100} aria-label={label + " " + value + "%"} /><strong>{value}%</strong></div>)}</div>{demographic === "ความสนใจ" && <p className="text-ds-caption text-arn-subtle">ผู้อ่านหนึ่งคนอาจสนใจหลายหมวด</p>}</Panel>
           <Panel title="คำค้นที่นำผู้อ่านมาสู่เรื่อง" icon={faMagnifyingGlass}><p className={styles.description}>คำค้นหาที่ทำให้ผู้อ่านเจอและเข้ามาอ่านเรื่องนี้</p><ol className={styles.keywords}>{[project.title, "นิยายย้อนยุค", "วังหลวง", "โรแมนติก", "ดราม่า", "คำสัญญา", "ความลับ", "การเมือง", "แฟนตาซี", "ชะตารัก"].map((word, i) => <li key={word}><span>{i + 1}</span><b>{word}</b><small>{formatCount(Math.round(total * (.029 - i * .002)))}</small></li>)}</ol></Panel>
         </div>
-        <div className={styles.bottomGrid}>
-          <Panel title="ตอนที่ได้รับความนิยมสูงสุด" icon={faCalendarDays} action={<button type="button" className={styles.textAction} onClick={() => setShowAllChapters(value => !value)}>{showAllChapters ? "แสดง 5 ตอน" : "ดูทั้งหมด"} <Icon icon={faArrowRight} /></button>}><div className={styles.tableScroll}><table><caption className="sr-only">ตอนยอดนิยม เรียงตามยอดอ่าน</caption><thead><tr><th scope="col">#</th><th scope="col">ชื่อตอน</th><th scope="col">ยอดอ่าน</th><th scope="col">อัตราอ่านจบ</th><th scope="col">ความคิดเห็น</th></tr></thead><tbody>{ranked.slice(0, showAllChapters ? ranked.length : 5).map((chapter, i) => <tr key={chapter.number}><td>{i + 1}</td><th scope="row"><button type="button" onClick={() => setChapterIndex(chapters.indexOf(chapter))}>ตอน {chapter.number} — {chapter.title}</button></th><td>{formatCount(chapter.views)}</td><td>{chapter.completion}%</td><td>{chapter.comments}</td></tr>)}</tbody></table></div></Panel>
-          <Panel title="เปรียบเทียบตอนล่าสุด" icon={faCalendarDays} action={<select className={"ds-input " + styles.chapterSelect} aria-label="เลือกตอนเพื่อดูรายละเอียด" value={chapterIndex} onChange={event => setChapterIndex(Number(event.target.value))}>{chapters.map((chapter, i) => <option value={i} key={chapter.number}>ตอนที่ {chapter.number}</option>)}</select>}><div className={styles.chapterBook}><Image src={project.cover} alt={"ปก " + project.title} width={52} height={72} sizes="52px" /><div><h3>ตอนที่ {currentChapter.number}</h3><p>{currentChapter.title}</p><span>เทียบกับตอนก่อนหน้า</span></div></div>{comparisons.map(item => <div className={styles.compareRow} key={item.label}><Icon icon={item.icon} /><span>{item.label}</span><strong>{item.value}</strong><span>{item.change === null ? "—" : (item.change >= 0 ? "↑ " : "↓ ") + Math.abs(item.change) + item.unit}</span></div>)}<button type="button" className={"ds-button-secondary " + styles.chapterLink} onClick={() => openFeature("รายละเอียดตอนที่ " + currentChapter.number, "manage/" + project.id)}>ดูรายละเอียดตอน <Icon icon={faArrowRight} /></button></Panel>
-        </div>
       </>}
     </div>
-  </div>{pending && <UnbuiltPageModal page={pending} href={pending.url} onClose={() => setPending(null)} />}</main>;
+  </div></main>;
 }

@@ -2,15 +2,18 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import DesktopOnlyNotice from "@/components/DesktopOnlyNotice";
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import DiscussionProfileAvatar from "@/components/DiscussionProfileAvatar";
 import type { ReadModeId } from "@/components/ReadSubMenu";
 import type { NovelDetails } from "@/data/novelDetails";
 import { recordStoryOpen } from "@/data/readingHistory";
+import StoryDiscussions from "./StoryDiscussions";
 import styles from "./StoryReaderPage.module.css";
+import usePostingIdentity from "./usePostingIdentity";
 
 type Chapter = NovelDetails["episodes"][number];
 type ReaderPreferences = { size: number; theme: "night" | "paper"; width: "narrow" | "wide" };
+type ReaderComment = { id: string; text: string; author: string; avatar: string; localAuthor?: boolean };
 
 const skyChapter = [
   "เสียงระฆังจากหอคอยทิศตะวันออกดังขึ้นสามครั้งในยามที่เมืองทั้งเมืองควรหลับใหล เรนเงยหน้าจากแผนที่เก่าใต้แสงตะเกียง เปลวไฟสั่นวูบทั้งที่หน้าต่างปิดสนิท แล้วเข็มทิศทองเหลืองบนโต๊ะก็หมุนกลับทิศอย่างช้า ๆ ราวกับกำลังฟังเสียงบางอย่างจากใต้พื้นดิน",
@@ -97,7 +100,11 @@ export default function StoryReaderPage({ novel, episode }: { novel: NovelDetail
   const [progress, setProgress] = useState(0);
   const [preferences, setPreferences] = useState<ReaderPreferences>({ size: 19, theme: "night", width: "narrow" });
   const [comment, setComment] = useState("");
-  const [comments, setComments] = useState<string[]>(["ชอบจังหวะที่ค่อย ๆ เผยปมมากค่ะ อ่านแล้วอยากรู้ว่าจดหมายมาจากไหน", "บรรยากาศเหมือนเดินอยู่ในเมืองเดียวกับตัวละครเลย รอตอนต่อไปนะครับ"]);
+  const [comments, setComments] = useState<ReaderComment[]>([
+    { id: "sample-1", text: "ชอบจังหวะที่ค่อย ๆ เผยปมมากค่ะ อ่านแล้วอยากรู้ว่าจดหมายมาจากไหน", author: "moonlight", avatar: "/images/writers/purplemoon.webp" },
+    { id: "sample-2", text: "บรรยากาศเหมือนเดินอยู่ในเมืองเดียวกับตัวละครเลย รอตอนต่อไปนะครับ", author: "Moonlit", avatar: "/images/writers/moonlit.webp" },
+  ]);
+  const { identity } = usePostingIdentity();
   const backPath = novel.mode === "fanfic" ? "/read/fanfic" : novel.mode === "cartoon" ? "/read/cartoon" : "/read";
   const backHref = `${backPath}?title=${encodeURIComponent(novel.storageTitle)}`;
   const chapterLink = (number: number) => `/read/episode?title=${encodeURIComponent(novel.storageTitle)}&episode=${number}&mode=${novel.mode}`;
@@ -133,7 +140,6 @@ export default function StoryReaderPage({ novel, episode }: { novel: NovelDetail
 
   return (
     <main className={styles.reader} data-theme={preferences.theme} style={{ "--reader-size": `${preferences.size}px` } as CSSProperties}>
-      {!episode.chat && <DesktopOnlyNotice />}
       <div className={styles.backdrop} style={{ backgroundImage: `linear-gradient(90deg, var(--reader-paper) 0%, color-mix(in srgb, var(--reader-paper) 88%, transparent) 22%, color-mix(in srgb, var(--reader-paper) 90%, transparent) 78%, var(--reader-paper) 100%), linear-gradient(0deg, var(--reader-paper), transparent 55%, var(--reader-paper)), url("${novel.image}")` }} />
       <header className={styles.topbar}>
         <Link href={backHref} className={styles.back} aria-label="กลับไปหน้ารายละเอียด"><Icon name="back" /></Link>
@@ -145,7 +151,7 @@ export default function StoryReaderPage({ novel, episode }: { novel: NovelDetail
         <div className={styles.tools}>
           <button type="button" onClick={() => setSettingsOpen((open) => !open)} aria-expanded={settingsOpen} aria-label="ตั้งค่าการอ่าน" className={styles.toolText}>Aa</button>
           <button type="button" onClick={() => { const value = !bookmarked; setBookmarked(value); try { localStorage.setItem(`arnspace-bookmark:${novel.storageTitle}:${episode.number}`, String(value)); } catch { /* optional bookmark */ } }} aria-pressed={bookmarked} aria-label={bookmarked ? "นำออกจากที่คั่น" : "คั่นหน้าตอนนี้"} className={bookmarked ? styles.activeTool : ""}><Icon name="bookmark" /></button>
-          <a href="#comments" aria-label="ไปที่ความคิดเห็น"><Icon name="comment" /></a>
+          <Link href="#episode-discussions" aria-label="ไปที่กระทู้ตอนนี้"><Icon name="comment" /></Link>
           <button type="button" aria-label="การดำเนินการเพิ่มเติม" onClick={() => navigator.clipboard?.writeText(window.location.href)}><Icon name="more" /></button>
         </div>
       </header>
@@ -186,10 +192,29 @@ export default function StoryReaderPage({ novel, episode }: { novel: NovelDetail
           <div><strong>{novel.author} <span>นักเขียน</span></strong><p>ขอบคุณทุกคนที่เดินทางมาถึงตอนนี้นะคะ ตอนนี้มีเบาะแสสำคัญซ่อนอยู่หลายจุด ลองสังเกตรายละเอียดเล็ก ๆ ระหว่างทาง แล้วมาคุยกันในความคิดเห็นได้เลยค่ะ ✨</p></div>
           <time>{new Intl.DateTimeFormat("th-TH-u-ca-gregory", { dateStyle: "medium" }).format(new Date(`${episode.date}T00:00:00Z`))}</time>
         </section>
+        <div className="mt-ds-4">
+          <StoryDiscussions key={`${novel.mode}:${novel.catalogTitle}:${episode.number}`} novel={novel} episode={episode.number} storyHref={backHref} />
+        </div>
         <section id="comments" className={styles.comments}>
           <div className={styles.commentsHeading}><h2>ความคิดเห็น ({comments.length + 426})</h2><button type="button">ดูทั้งหมด →</button></div>
-          <form onSubmit={(event) => { event.preventDefault(); if (comment.trim()) { setComments((current) => [comment.trim(), ...current]); setComment(""); } }}><Image src="/images/profile-arn.webp" alt="" width={38} height={38} /><input value={comment} onChange={(event) => setComment(event.target.value)} placeholder="ร่วมพูดคุยเกี่ยวกับตอนนี้..." aria-label="เขียนความคิดเห็น" /><button type="submit">ส่ง</button></form>
-          {comments.map((text, index) => <div className={styles.comment} key={`${index}-${text}`}><Image src={index % 2 ? "/images/writers/moonlit.webp" : "/images/writers/purplemoon.webp"} alt="" width={36} height={36} /><div><strong>{index % 2 ? "Moonlit" : "moonlight"} <small>· {index ? "2 วันที่แล้ว" : "เมื่อครู่นี้"}</small></strong><p>{text}</p><button type="button">♡ &nbsp;ถูกใจ</button><button type="button">ตอบกลับ</button></div></div>)}
+          <form onSubmit={(event) => {
+            event.preventDefault();
+            const text = comment.trim();
+            if (!text) return;
+            const entry = { id: crypto.randomUUID(), text, author: identity.name, avatar: identity.avatar, localAuthor: true };
+            setComments(current => [entry, ...current]);
+            setComment("");
+          }}>
+            <Image src={identity.avatar} alt="" width={38} height={38} unoptimized={identity.avatar.startsWith("data:")} />
+            <input value={comment} onChange={(event) => setComment(event.target.value)} placeholder="ร่วมพูดคุยเกี่ยวกับตอนนี้..." aria-label="เขียนความคิดเห็น" />
+            <button type="submit">ส่ง</button>
+          </form>
+          {comments.map(({ id, text, author, avatar, localAuthor }) => (
+            <div className={styles.comment} key={id}>
+              <DiscussionProfileAvatar author={author} avatar={avatar} localAuthor={localAuthor} />
+              <div><strong>{author} <small>· {localAuthor ? "เมื่อครู่นี้" : "2 วันที่แล้ว"}</small></strong><p>{text}</p><button type="button">♡ &nbsp;ถูกใจ</button><button type="button">ตอบกลับ</button></div>
+            </div>
+          ))}
         </section>
       </article>
     </main>

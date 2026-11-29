@@ -1,6 +1,5 @@
 import { homeEvents } from "@/data/homeBanners";
 import { communityEvents, communityEventHref, pastCommunityEventsHref } from "@/data/communityEvents";
-import { getWriterProfile } from "@/components/writerData";
 
 export type UnbuiltPage = {
   code: string;
@@ -16,13 +15,6 @@ export type UnbuiltPage = {
  */
 export const unbuiltPages: readonly UnbuiltPage[] = [
   {
-    code: "SEARCH-001",
-    name: "หน้าผลการค้นหา",
-    url: "/search?q=:query",
-    trigger: "กด Enter หลังพิมพ์ข้อความในช่องค้นหา",
-    status: "ยังไม่ได้ทำ",
-  },
-  {
     code: "NOTIFICATIONS-LIST-001",
     name: "หน้าการแจ้งเตือนทั้งหมด",
     url: "/notifications",
@@ -34,20 +26,6 @@ export const unbuiltPages: readonly UnbuiltPage[] = [
     name: "หน้ารายละเอียดการแจ้งเตือน",
     url: "/notifications/:id",
     trigger: "กดรายการ Notification ในเมนูกระดิ่ง",
-    status: "ยังไม่ได้ทำ",
-  },
-  {
-    code: "FOLLOWING-001",
-    name: "หน้าจัดการการติดตาม",
-    url: "/following",
-    trigger: "กดกำลังติดตามในเมนู Profile",
-    status: "ยังไม่ได้ทำ",
-  },
-  {
-    code: "VERIFY-IDENTITY-001",
-    name: "หน้ายืนยันตัวตน",
-    url: "/verify-identity",
-    trigger: "ปุ่มยืนยันตัวตนเพิ่มใน Popup เลือกหมวดที่คุณสนใจ",
     status: "ยังไม่ได้ทำ",
   },
   {
@@ -93,17 +71,10 @@ export const unbuiltPages: readonly UnbuiltPage[] = [
     status: "ยังไม่ได้ทำ",
   },
   {
-    code: "READ-BOOKSHELF-001",
-    name: "ชั้นหนังสือของคุณ",
-    url: "/read?bookshelf=all",
-    trigger: "ดูทั้งหมดใน Sidebar หรือชั้นหนังสือของฉันใน Profile",
-    status: "ยังไม่ได้ทำ",
-  },
-  {
-    code: "MESSAGES-001",
-    name: "กล่องข้อความ",
-    url: "/messages",
-    trigger: "เลือกกล่องข้อความในเมนูโปรไฟล์",
+    code: "WALLET-001",
+    name: "กระเป๋าเหรียญ",
+    url: "/wallet",
+    trigger: "เลือกกระเป๋าเหรียญในเมนูโปรไฟล์",
     status: "ยังไม่ได้ทำ",
   },
   {
@@ -139,69 +110,6 @@ export const unbuiltPages: readonly UnbuiltPage[] = [
     name: "หน้ารวมตอนใหม่",
     url: "/read?section=new-episodes",
     trigger: "ดูทั้งหมดใน Sidebar มีตอนใหม่ หน้าแรก",
-    status: "ยังไม่ได้ทำ",
-  },
-  {
-    code: "WRITER-PROFILE-001",
-    name: "หน้าโปรไฟล์นักเขียน",
-    url: "/writers/:slug",
-    trigger: "กดการ์ดนักเขียนใน Section นักเขียนแนะนำ",
-    status: "ยังไม่ได้ทำ",
-  },
-  {
-    code: "FOOTER-ABOUT-001",
-    name: "หน้าเกี่ยวกับ ARN SPACE",
-    url: "/about",
-    trigger: "Footer: ARN SPACE",
-    status: "ยังไม่ได้ทำ",
-  },
-  {
-    code: "FOOTER-VISION-001",
-    name: "หน้าวิสัยทัศน์",
-    url: "/vision",
-    trigger: "Footer: วิสัยทัศน์",
-    status: "ยังไม่ได้ทำ",
-  },
-  {
-    code: "FOOTER-CAREERS-001",
-    name: "หน้าร่วมงานกับเรา",
-    url: "/careers",
-    trigger: "Footer: ร่วมงานกับเรา",
-    status: "ยังไม่ได้ทำ",
-  },
-  {
-    code: "FOOTER-GUIDE-001",
-    name: "หน้าคู่มือการใช้งาน",
-    url: "/help/guide",
-    trigger: "Footer: คู่มือการใช้งาน",
-    status: "ยังไม่ได้ทำ",
-  },
-  {
-    code: "FOOTER-RULES-001",
-    name: "หน้ากฎและข้อตกลง",
-    url: "/rules",
-    trigger: "Footer: กฎและข้อตกลง",
-    status: "ยังไม่ได้ทำ",
-  },
-  {
-    code: "FOOTER-HELP-001",
-    name: "หน้าศูนย์ช่วยเหลือ",
-    url: "/help",
-    trigger: "Footer: ศูนย์ช่วยเหลือ",
-    status: "ยังไม่ได้ทำ",
-  },
-  {
-    code: "FOOTER-CONTACT-001",
-    name: "หน้าติดต่อเรา",
-    url: "/contact",
-    trigger: "Footer: ติดต่อเรา",
-    status: "ยังไม่ได้ทำ",
-  },
-  {
-    code: "SOCIAL-LINK-001",
-    name: "หน้าลิงก์โซเชียลของ ARN SPACE",
-    url: "/social/:network",
-    trigger: "ไอคอน Social ใน Footer",
     status: "ยังไม่ได้ทำ",
   },
   {
@@ -300,8 +208,6 @@ export const unbuiltPages: readonly UnbuiltPage[] = [
 export function findUnbuiltPage(pathname: string, searchParams: URLSearchParams) {
   if (pathname === pastCommunityEventsHref) return undefined;
   if ([...homeEvents, ...communityEvents].some(event => pathname === communityEventHref(event.slug))) return undefined;
-  const writerSlug = pathname.match(/^\/writers\/([^/]+)\/?$/)?.[1];
-  if (writerSlug && getWriterProfile(writerSlug)) return undefined;
 
   return unbuiltPages.find((page) => {
     const [pagePathname, pageQuery = ""] = page.url.split("?");

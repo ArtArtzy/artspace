@@ -1,14 +1,32 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { communityEvents } from "@/data/communityEvents";
+import { communityEvents, type CommunityEventSlug } from "@/data/communityEvents";
 
-type EventActivity = Record<string, { progress: number }>;
+export type EventParticipationResult = {
+  status: "completed" | "submitted";
+  badge?: string;
+  competitionOutcome?: string;
+};
+
+type EventActivity = Record<string, { progress: number; result?: EventParticipationResult }>;
 
 const storageKey = "arnspace-community-event-activity";
 const changedEvent = "arnspace-community-event-activity-change";
+const sampleJoinedEvents = new Set<CommunityEventSlug>([
+  "november-review-swap",
+  "november-reading-hangout",
+  "character-workshop",
+  "short-story-contest",
+]);
+const sampleResults: Partial<Record<CommunityEventSlug, EventParticipationResult>> = {
+  "character-workshop": { status: "completed", badge: "นักสร้างตัวละคร" },
+  "short-story-contest": { status: "submitted", competitionOutcome: "ไม่ได้รับรางวัล" },
+};
 const sampleActivity: EventActivity = Object.fromEntries(
-  communityEvents.flatMap(event => event.goal ? [[event.slug, { progress: event.goal.sampleProgress }]] : [])
+  communityEvents.flatMap(event => event.goal || sampleJoinedEvents.has(event.slug)
+    ? [[event.slug, { progress: event.goal?.sampleProgress ?? 0, result: sampleResults[event.slug] }]]
+    : [])
 );
 
 function subscribe(onChange: () => void) {
@@ -33,7 +51,13 @@ function readStorage() {
 
 function parseActivity(raw: string): EventActivity {
   try {
-    return { ...sampleActivity, ...(raw ? JSON.parse(raw) : {}) };
+    const savedActivity: EventActivity = raw ? JSON.parse(raw) : {};
+    const savedEntries = Object.entries(savedActivity).map(([slug, entry]) => {
+      const fallback = sampleActivity[slug];
+      const result = entry?.result ? { ...fallback?.result, ...entry.result } : fallback?.result;
+      return [slug, { ...fallback, ...entry, result }];
+    });
+    return { ...sampleActivity, ...Object.fromEntries(savedEntries) };
   } catch {
     return sampleActivity;
   }
@@ -42,7 +66,7 @@ function parseActivity(raw: string): EventActivity {
 export function updateCommunityEventProgress(slug: string, progress: number) {
   try {
     const activity = parseActivity(readStorage());
-    window.localStorage.setItem(storageKey, JSON.stringify({ ...activity, [slug]: { progress } }));
+    window.localStorage.setItem(storageKey, JSON.stringify({ ...activity, [slug]: { ...activity[slug], progress } }));
     window.dispatchEvent(new Event(changedEvent));
     return true;
   } catch {

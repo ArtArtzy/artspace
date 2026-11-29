@@ -3,7 +3,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
-import BookshelfToggleButton from "@/components/BookshelfToggleButton";
 import HomeBannerArt, { type BannerArtSources } from "@/components/HomeBannerArt";
 import { homeBanners, type HomeBanner } from "@/data/homeBanners";
 import styles from "./HeroCarousel.module.css";
@@ -16,8 +15,6 @@ export type HeroCarouselSlide = HomeBanner & {
   art?: BannerArtSources;
   imageAlt?: string;
   author?: string;
-  actionArtId?: string;
-  bookmarkTitle?: string;
 };
 
 export default function HeroCarousel({ slides = homeBanners, ariaLabel = "เรื่องราวและกิจกรรมแนะนำ" }: {
@@ -32,12 +29,6 @@ export default function HeroCarousel({ slides = homeBanners, ariaLabel = "เร
   const activeSlide = slides[activeIndex];
   const reading = Boolean(activeSlide.art);
   const bannerLabel = `${activeSlide.category} · ${activeSlide.title} · ${activeSlide.actionLabel}`;
-  const action = (
-    <span className={styles.action}>
-      <Image alt="" className={styles.actionArt} src={`/images/home-banners/${activeSlide.actionArtId ?? activeSlide.id}-cta.webp`} width={576} height={144} loading="eager" unoptimized />
-      <span className={styles.actionLabel}>{activeSlide.actionLabel} <span aria-hidden="true">→</span></span>
-    </span>
-  );
 
   useEffect(() => {
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -80,13 +71,14 @@ export default function HeroCarousel({ slides = homeBanners, ariaLabel = "เร
           <HomeBannerArt id={activeSlide.id} alt={activeSlide.imageAlt ?? `${activeSlide.category} · ${activeSlide.title} — ${activeSlide.description}`} className={styles.image} eager sources={activeSlide.art} />
           <h2 className="sr-only">{activeSlide.title}</h2>
           {reading && <p className="sr-only" id={descriptionId}>{activeSlide.description}{activeSlide.author && ` · โดย ${activeSlide.author}`}</p>}
-          {action}
+          {!reading && (
+            <span className={styles.action}>
+              <Image alt="" className={styles.actionArt} src={`/images/home-banners/${activeSlide.id}-cta.webp`} width={576} height={144} loading="eager" unoptimized />
+              <span className={styles.actionLabel}>{activeSlide.actionLabel} <span aria-hidden="true">→</span></span>
+            </span>
+          )}
         </Link>
       </div>
-
-      {activeSlide.bookmarkTitle && (
-        <BookshelfToggleButton className="ds-button-secondary absolute right-ds-4 top-ds-4 z-10 hidden min-h-11 bg-arn-canvas px-ds-4 sm:inline-flex" title={activeSlide.bookmarkTitle} />
-      )}
 
       <button aria-label="สไลด์ก่อนหน้า" className={`${styles.arrow} ${styles.previous}`} onClick={() => goTo(activeIndex - 1)} type="button"><ArrowIcon direction="left" /></button>
       <button aria-label="สไลด์ถัดไป" className={`${styles.arrow} ${styles.next}`} onClick={() => goTo(activeIndex + 1)} type="button"><ArrowIcon direction="right" /></button>

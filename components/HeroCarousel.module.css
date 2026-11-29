@@ -23,6 +23,9 @@
   content: "";
 }
 
+.readingBanner { padding-bottom: 0; }
+.readingBanner::before { display: none; }
+
 .image {
   display: block;
   width: 100%;
@@ -145,6 +148,10 @@
   outline-offset: -4px;
 }
 
+@media (width < 768px) {
+  .readingBanner .image { aspect-ratio: 4 / 5; }
+}
+
 @media (min-width: 768px) {
   .banner { padding-bottom: 0; }
   .banner::before { display: none; }
@@ -158,7 +165,6 @@
   .banner[data-hero-slide="fantasy"] { --action-x: 25%; }
   .banner[data-hero-slide="girllove"] { --action-x: 21%; }
   .banner[data-hero-slide="readathon"] { --action-x: 20%; }
-  .readingBanner .action { top: 79%; left: 26%; }
   .arrow {
     top: auto;
     bottom: 12px;
@@ -181,7 +187,6 @@
     height: 48px;
   }
   .actionLabel { @apply text-ds-body font-semibold; }
-  .readingBanner .action { left: 25%; }
   .banner[data-hero-slide="fantasy"] { --action-x: 26%; }
   .banner[data-hero-slide="boylove"] { --action-y: 64%; }
   .banner[data-hero-slide="girllove"] { --action-x: 22%; --action-y: 81%; }

@@ -1,3 +1,5 @@
+import type { CategoryBook } from "@/data/categoryBooks";
+
 export type ChatChapter = {
   title: string;
   time: string;
@@ -110,6 +112,113 @@ const samples = new Map<string, ChatSample>([
     ],
   }],
 ]);
+
+const newChatSamples: { book: Omit<CategoryBook, "episodes" | "format" | "status">; sample: ChatSample }[] = [
+  {
+    book: { title: "ฝากกาแฟไว้ให้พรุ่งนี้", author: "PloyJune", category: "โรแมนติก", bookRating: "G", secondaryCategories: ["ชีวิตประจำวัน"], views: "142K", likes: "6.2K", image: "/images/category-books/romantic-02.webp" },
+    sample: {
+      participants: ["เมษา", "ต้นหนาว"],
+      chapters: [{
+        title: "ชื่อบนแก้วใบที่สอง",
+        time: "18:16",
+        messages: [
+          [0, "วันนี้เธอลืมกาแฟไว้ที่เคาน์เตอร์หรือเปล่า"],
+          [1, "ไม่ได้ลืม แก้วนั้นของเธอ"],
+          [0, "ถึงว่า ทำไมเขียนว่าไม่หวาน ทั้งที่เธอใส่ไซรัปสองปั๊มตลอด"],
+          [1, "จำได้ด้วยเหรอ"],
+          [0, "ก็จำไว้เผื่อมีโอกาสซื้อคืน"],
+          [1, "พรุ่งนี้เช้าล่ะ มีโอกาสไหม"],
+          [0, "มีสิ เจอกันที่โต๊ะริมกระจกนะ"],
+        ],
+      }],
+    },
+  },
+  {
+    book: { title: "แฟนฟิควาย: ข้อความหลังไฟเวที (BTS)", author: "VelvetNote", category: "วาย", bookRating: "G", secondaryCategories: ["โรแมนติก"], views: "156K", likes: "7.1K", image: "/images/category-books/fanfic-bl-new.webp" },
+    sample: {
+      participants: ["จีอุน", "มินแจ"],
+      chapters: [{
+        title: "เพลงหลังจบคอนเสิร์ต",
+        time: "23:08",
+        messages: [
+          [0, "ออกจากฮอลล์หรือยัง ฉันมีเพลงจะให้ฟัง"],
+          [1, "กำลังเก็บหูฟัง เพลงใหม่เหรอ"],
+          [0, "เพลงเดิม แต่ฉันเปลี่ยนท่อนจบแล้ว"],
+          [1, "ที่เราแต่งกันตอนซ้อมวันแรกน่ะเหรอ"],
+          [0, "ใช่ อยากให้เธอเป็นคนแรกที่ได้ฟัง"],
+          [1, "งั้นรอตรงบันไดข้างเวที เดี๋ยวไปหา"],
+          [0, "เอาหูฟังมาข้างเดียวพอ อีกข้างอยู่กับฉัน"],
+        ],
+      }],
+    },
+  },
+  {
+    book: { title: "การ์ตูนยูริ: แชทจากร้านดอกไม้", author: "PanelDawn", category: "ยูริ", bookRating: "G", secondaryCategories: ["โรแมนติก", "ชีวิตประจำวัน"], views: "131K", likes: "5.8K", image: "/images/category-books/cartoon-yuri-new.webp" },
+    sample: {
+      participants: ["พลอย", "ข้าวหอม"],
+      chapters: [{
+        title: "ช่อที่ไม่มีชื่อผู้รับ",
+        time: "17:42",
+        messages: [
+          [0, "ข้าวหอม ช่อทิวลิปที่ฝากจัดจะใส่ชื่อใครดี"],
+          [1, "ชื่อคนจัดดอกไม้ให้ฉันทุกวัน"],
+          [0, "งั้นต้องรู้ก่อนว่าคนนั้นชอบสีอะไร"],
+          [1, "สีเหลือง แต่ปากแข็งว่าชอบสีขาว"],
+          [0, "เธอจำได้จริง ๆ ด้วย"],
+          [1, "เอาช่อกลับบ้านได้เลยนะ ส่วนการ์ดพรุ่งนี้ฉันเอาไปให้เอง"],
+          [0, "ตกลง ฉันจะเปิดร้านช้าลงนิดหนึ่ง จะได้มีเวลาคุยกัน"],
+        ],
+      }],
+    },
+  },
+  {
+    book: { title: "ร่มคันเดิมที่หน้าชมรม", author: "NorthStar", category: "วาย", bookRating: "G", secondaryCategories: ["โรแมนติก", "ชีวิตประจำวัน"], views: "84K", likes: "3.8K", image: "/images/category-books/bl-02.webp" },
+    sample: {
+      participants: ["วิน", "นที"],
+      chapters: [{
+        title: "ป้ายชื่อบนด้ามร่ม",
+        time: "16:38",
+        messages: [
+          [0, "นที นายลืมร่มไว้หน้าห้องชมรม"],
+          [1, "ตั้งใจวางไว้ให้ ฝนตกแล้วนายยังต้องไปส่งงาน"],
+          [0, "แล้วนายจะกลับยังไง"],
+          [1, "ฉันยังอยู่ในห้องดนตรี มีเวลารอฝนหยุด"],
+          [0, "งั้นรอฉันส่งงานเสร็จสิ เดินไปป้ายรถด้วยกัน"],
+          [1, "ร่มเล็กนะ เดี๋ยวนายเปียกอีก"],
+          [0, "คราวนี้เดินชิดกันหน่อยก็ไม่เปียกแล้ว"],
+        ],
+      }],
+    },
+  },
+  {
+    book: { title: "แฟนฟิคยูริ: ดาวตกนอกหน้าต่าง (Genshin Impact)", author: "SoraScript", category: "ยูริ", bookRating: "G", views: "76K", likes: "3.4K", image: "/images/category-books/fanfic-yuri-new.webp" },
+    sample: {
+      participants: ["แอมเบอร์", "ลูมีน"],
+      chapters: [{
+        title: "นัดดูดาวบนกำแพงเมือง",
+        time: "21:17",
+        messages: [
+          [0, "ลูมีน เห็นแสงที่ผ่านหน้าต่างเมื่อกี้ไหม"],
+          [1, "เห็นแวบเดียว นึกว่าเธอจุดพลุอีกแล้ว"],
+          [0, "ดาวตกต่างหาก คืนนี้น่าจะมาอีกหลายดวง"],
+          [1, "ตรงกำแพงเมืองจะเห็นชัดกว่าตรงนี้ไหม"],
+          [0, "ชัดสิ ฉันเอาผ้าห่มมารอแล้ว"],
+          [1, "เผื่อฉันด้วยหรือเปล่า"],
+          [0, "เผื่อแล้ว ถึงได้ส่งข้อความชวนเธอไง"],
+        ],
+      }],
+    },
+  },
+];
+
+for (const { book, sample } of newChatSamples) samples.set(book.title, sample);
+
+export const chatSampleBooks: CategoryBook[] = newChatSamples.map(({ book, sample }) => ({
+  ...book,
+  episodes: String(sample.chapters.length),
+  format: "chat",
+  status: "completed",
+}));
 
 export function getStoryChatSample(title: string) {
   return samples.get(title);

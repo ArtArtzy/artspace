@@ -1,0 +1,33 @@
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 7% 100%, color-mix(in srgb, var(--arn-color-accent) 12%, transparent), transparent 62%),
+    var(--arn-color-surface-raised);
+}
+
+.heroArt {
+  position: absolute;
+  inset: 0 0 0 auto;
+  z-index: -1;
+  display: none;
+  width: 270px;
+}
+
+.heroArt img {
+  object-fit: cover;
+  object-position: 50% 28%;
+}
+
+.heroArt::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--arn-color-surface-raised), transparent 55%);
+  content: "";
+}
+
+@media (min-width: 1024px) {
+  .heroArt { display: block; }
+  .heroContent { max-width: calc(100% - 232px); }
+}

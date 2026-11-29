@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import CompactPageHeader from "@/components/CompactPageHeader";
 import HomeBannerArt from "@/components/HomeBannerArt";
 import CommunityEventDetail from "@/components/CommunityEventDetail";
 import { communityEventDetails } from "@/data/communityEventDetails";
-import { communityEvents } from "@/data/communityEvents";
+import { communityEvents, communityEventsHref } from "@/data/communityEvents";
 import { homeEvents } from "@/data/homeBanners";
-import auth from "@/app/login/Login.module.css";
 
 type EventPageProps = { params: Promise<{ slug: string }> };
 
@@ -30,10 +30,7 @@ export default async function EventPage({ params }: EventPageProps) {
 
   return (
     <div className="event-detail-page min-h-svh bg-arn-canvas text-arn-text">
-      <header className={auth.topbar}>
-        <Link href="/" className={auth.wordmark} aria-label="ARN หน้าหลัก">ARN<span>ทุกเรื่องราวเริ่มต้นได้เสมอ</span></Link>
-        <Link href="/" className={auth.back}><span aria-hidden="true">←</span> กลับหน้าหลัก</Link>
-      </header>
+      <CompactPageHeader backHref={communityEventsHref} backLabel="กลับไปหน้าก่อนหน้า" brandHref="/" browserBack context="กิจกรรมชุมชน" title={event.title} sticky />
       <main className="mx-auto max-w-5xl px-ds-4 py-ds-6 md:px-ds-8 md:py-ds-10">
         <div className="overflow-hidden rounded-ds-lg">
           <HomeBannerArt id={event.bannerId} alt={`${event.title} — ${event.description}`} eager className="block aspect-[4/5] h-auto w-full object-cover md:aspect-[2/1] xl:aspect-[3/1]" />
@@ -49,7 +46,7 @@ export default async function EventPage({ params }: EventPageProps) {
           <p className="mt-ds-6 text-ds-body-sm leading-relaxed text-arn-subtle">กิจกรรมตัวอย่างสำหรับเว็บไซต์ต้นแบบ คุณสามารถลองสำรวจหน้าเขียนเรื่องและพื้นที่ชุมชนได้</p>
           <div className="mt-ds-6 flex flex-col gap-ds-3 sm:flex-row">
             <Link href={event.actionHref} className="ds-button-primary inline-flex min-h-11 items-center justify-center px-ds-5 text-ds-body-sm font-medium">{event.actionLabel}</Link>
-            <Link href="/community?section=events" className="ds-button-secondary inline-flex min-h-11 items-center justify-center px-ds-5 text-ds-body-sm">ดูพื้นที่กิจกรรมในชุมชน</Link>
+            <Link href={communityEventsHref} className="ds-button-secondary inline-flex min-h-11 items-center justify-center px-ds-5 text-ds-body-sm">ดูพื้นที่กิจกรรมในชุมชน</Link>
           </div>
         </article>
       </main>

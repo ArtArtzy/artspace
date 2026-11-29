@@ -2,6 +2,7 @@ type PageTitleBarVariant = "home" | "novel" | "fanfic" | "cartoon" | "community"
 
 type PageTitleBarProps = {
   variant: PageTitleBarVariant;
+  sticky?: boolean;
 };
 
 type PageTitleBarContent = {
@@ -82,11 +83,11 @@ function PageTitleBarIcon({ icon, className }: { icon: PageTitleBarContent["icon
   );
 }
 
-export default function PageTitleBar({ variant }: PageTitleBarProps) {
+export default function PageTitleBar({ variant, sticky = true }: PageTitleBarProps) {
   const content = pageTitleBarContent[variant];
 
   return (
-    <div className="ds-page-banner-shell mx-auto w-full max-w-[1400px] bg-arn-canvas px-2 pb-1 pt-2">
+    <div className={`mx-auto w-full max-w-[1400px] bg-arn-canvas px-2 pb-1 pt-2${sticky ? " ds-page-banner-shell" : ""}`}>
       <div className="ds-page-banner" data-page-accent={variant}>
         <PageTitleBarIcon className="h-5 w-5 shrink-0" icon={content.icon} />
         <div className="min-w-0 flex-1 sm:flex sm:items-baseline sm:gap-3">

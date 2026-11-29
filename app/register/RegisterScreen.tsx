@@ -27,7 +27,7 @@ export default function RegisterScreen({ source, home }: { source: "arnspace" | 
     router.push(`${loginHref}&registered=success`);
   }
 
-  return <AuthShell source={source} home={home} contentClassName={styles.content}>
+  return <AuthShell home={home} contentClassName={styles.content}>
     <div className={auth.heading}>
       <p className={auth.eyebrow}>YOUR ARN ACCOUNT</p>
       <h1 id="auth-title">เริ่มเรื่องราวของคุณกับ ARN</h1>

@@ -64,7 +64,7 @@ export const homeEvents = [
       "แบ่งปันประสบการณ์และแลกเปลี่ยนความคิดเห็นกับเพื่อนนักเขียนในชุมชน",
     ],
     actionLabel: "เริ่มเขียนเรื่อง",
-    actionHref: "/write",
+    actionHref: "/write/projects",
   },
   {
     slug: "readathon-september",

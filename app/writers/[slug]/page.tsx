@@ -1,54 +1,172 @@
+import { faFacebookF, faInstagram, faXTwitter } from "@fortawesome/free-brands-svg-icons";
+import { faArrowUpRightFromSquare, faCalendarDays, faEnvelope, faFeatherPointed, faIdCard, faUsers } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import TopMenu from "@/components/TopMenu";
-import DesktopOnlyNotice from "@/components/DesktopOnlyNotice";
+import CompactPageHeader from "@/components/CompactPageHeader";
+import Footer from "@/components/Footer";
+import PenNameCard from "@/components/PenNameCard";
+import PublicProfileBadges from "@/components/PublicProfileBadges";
+import profileStyles from "@/components/ReaderProfile.module.css";
+import WriterPortfolioWorks from "@/components/WriterPortfolioWorks";
 import WriterProfileFollow from "@/components/WriterProfileFollow";
-import { getWriterProfile } from "@/components/writerData";
+import { messagesHref } from "@/data/reader-messages";
+import { profileBadges } from "@/data/profileBadges";
+import WriterProfileShare from "@/components/WriterProfileShare";
+import { getWriterDirectory, getWriterPortfolio, portfolioNumber } from "@/data/writerPortfolio";
 
 type WriterProfilePageProps = {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ pen?: string | string[] }>;
 };
 
-export default async function WriterProfilePage({ params }: WriterProfilePageProps) {
-  const { slug } = await params;
-  const writer = getWriterProfile(slug);
+const memberDateFormat = new Intl.DateTimeFormat("th-TH-u-ca-buddhist", { dateStyle: "long", timeZone: "UTC" });
+const socialPlatforms = {
+  facebook: { label: "Facebook", icon: faFacebookF },
+  instagram: { label: "Instagram", icon: faInstagram },
+  email: { label: "อีเมล", icon: faEnvelope },
+  x: { label: "X", icon: faXTwitter },
+};
 
-  if (!writer) notFound();
+export default async function WriterProfilePage({ params, searchParams }: WriterProfilePageProps) {
+  const [{ slug }, { pen }] = await Promise.all([params, searchParams]);
+  const portfolio = getWriterPortfolio(slug);
+  if (!portfolio) notFound();
+
+  const { readerAccount, memberSince, socialLinks, penNames, works } = portfolio;
+  const path = "/writers/" + encodeURIComponent(readerAccount.slug);
+  const selectedPen = penNames.find(item => item.slug === pen);
+  const visibleWorks = selectedPen ? works.filter(work => work.penSlug === selectedPen.slug) : works;
+  const penPath = (penSlug: string) => penNames.length > 1 ? `${path}?pen=${encodeURIComponent(penSlug)}#writer-works` : "#writer-works";
+  const earnedBadges = profileBadges.filter(badge => readerAccount.earnedBadges.includes(badge.name));
+  const writerDirectory = getWriterDirectory();
+  const followedWriters = readerAccount.followingPens.flatMap(name => {
+    const writer = writerDirectory.find(entry => entry.name === name);
+    return writer ? [writer] : [];
+  });
+  const [opening, ...paragraphs] = readerAccount.bio.split("\n\n");
+  const bioImage = readerAccount.bioImage;
 
   return (
-    <main className="ds-page-shell min-h-screen">
-      <DesktopOnlyNotice />
-      <TopMenu initialLoggedIn={false} />
-      <section className="mx-auto max-w-[1400px] px-5 pb-16 pt-[112px] sm:px-8">
-        <Link className="mb-7 inline-flex items-center gap-2 text-sm text-white/55 transition hover:text-[#2ee77b]" href="/writers">
-          <span aria-hidden="true">←</span> กลับไปหน้านักเขียน
-        </Link>
-        <div className="overflow-hidden rounded-3xl border border-white/[0.1] bg-gradient-to-br from-[#14251c] to-[#101513]">
-          <div className="h-32 bg-[radial-gradient(circle_at_20%_10%,rgba(46,231,123,.22),transparent_40%),linear-gradient(120deg,#173a29,#101513)] sm:h-44" />
-          <div className="px-5 pb-8 sm:px-10 sm:pb-10">
-            <div className="-mt-14 flex flex-col gap-5 sm:-mt-16 sm:flex-row sm:items-end sm:justify-between">
-              <div className="flex items-end gap-4">
-                <div className="relative h-28 w-28 shrink-0 overflow-hidden rounded-full border-4 border-[#101513] bg-arn-raised shadow-[0_0_0_1px_rgba(46,231,123,.6)] sm:h-32 sm:w-32">
-                  <Image alt={`รูปโปรไฟล์ ${writer.name}`} className="object-cover" fill sizes="128px" src={writer.image} />
-                </div>
-                <div className="pb-1">
-                  <p className="text-xs font-medium uppercase tracking-[0.25em] text-[#2ee77b]">{writer.type}</p>
-                  <h1 className="mt-1 text-2xl font-semibold sm:text-3xl">{writer.name}</h1>
-                </div>
-              </div>
-              <WriterProfileFollow author={writer.name} path={`/writers/${writer.slug}`} />
+    <div className="ds-page-shell min-h-screen" data-home-page>
+      <CompactPageHeader backHref="/writers" backLabel="กลับไปหน้าก่อนหน้า" brandHref="/" browserBack context="โปรไฟล์ผู้อ่าน" title={readerAccount.name} />
+      <main aria-labelledby="writer-name" className="mx-auto max-w-[1400px] space-y-ds-4 px-ds-4 pb-ds-12 pt-ds-4 md:px-ds-6 md:pt-ds-6">
+        <section aria-labelledby="writer-name" className={`ds-card ${profileStyles.hero}`}>
+          <div className={profileStyles.cover}>
+            <Image alt="" className="object-cover" fill preload sizes="(max-width: 1400px) 100vw, 1400px" src="/images/reader-welcome-bg.webp" />
+            <div className={profileStyles.coverShade} />
+          </div>
+          <div className={profileStyles.profileInfo}>
+            <Image alt="" className={profileStyles.avatar} height={132} src={readerAccount.image} width={132} />
+            <div className={profileStyles.bio}>
+              <h1 className="text-ds-h2" id="writer-name">{readerAccount.name}</h1>
+              <p className="mt-ds-1 text-ds-body-sm text-arn-subtle">@{readerAccount.slug}</p>
+              {memberSince && (
+                <p className="mt-ds-2 flex items-center gap-ds-2 text-ds-meta text-arn-subtle">
+                  <FontAwesomeIcon aria-hidden="true" className="h-4 w-4 shrink-0" icon={faCalendarDays} />
+                  <span>เป็นสมาชิกตั้งแต่ <time dateTime={memberSince}>{memberDateFormat.format(new Date(memberSince))}</time></span>
+                </p>
+              )}
             </div>
-            <p className="mt-7 max-w-2xl text-sm leading-7 text-white/65">{writer.bio}</p>
-            {(writer.followers || writer.works) && (
-              <div className="mt-7 flex gap-8 border-t border-white/[0.08] pt-5 text-sm">
-                {writer.followers && <div><strong className="block text-lg text-white">{writer.followers}</strong><span className="text-white/45">ผู้ติดตาม</span></div>}
-                {writer.works && <div><strong className="block text-lg text-white">{writer.works}</strong><span className="text-white/45">ผลงาน</span></div>}
-              </div>
+            <div className={profileStyles.actions}>
+              <WriterProfileShare name={readerAccount.name} path={path} />
+            </div>
+          </div>
+        </section>
+
+        <div className="grid items-start gap-ds-4 xl:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)]">
+          <div className="grid min-w-0 gap-ds-4">
+            <section aria-labelledby="writer-pen-names-title" className="ds-card space-y-ds-3 p-ds-4">
+              <h2 className="flex scroll-mt-6 items-center gap-ds-2 text-ds-h3" id="writer-pen-names-title"><FontAwesomeIcon aria-hidden="true" className="h-4 w-4 text-arn-accent-soft" icon={faFeatherPointed} /> นามปากกา</h2>
+              <ul className={`grid gap-ds-3 md:grid-cols-2 ${penNames.length === 3 ? "xl:grid-cols-3" : ""}`}>
+                {penNames.map(penName => (
+                  <PenNameCard
+                    avatar={penName.image}
+                    footer={(
+                      <div className="flex flex-wrap gap-ds-2 [&>*]:flex-1">
+                        <WriterProfileFollow author={penName.name} path={`${path}#writer-pen-names-title`} />
+                        <Link
+                          aria-label={`ส่งข้อความถึง ${penName.name}`}
+                          className="ds-button-secondary inline-flex min-h-11 items-center justify-center gap-ds-2 whitespace-nowrap px-ds-3 text-ds-body-sm"
+                          href={`${messagesHref}?${new URLSearchParams({ writer: readerAccount.slug, pen: penName.slug })}`}
+                        >
+                          <FontAwesomeIcon aria-hidden="true" icon={faEnvelope} /> ส่งข้อความ
+                        </Link>
+                      </div>
+                    )}
+                    href={penPath(penName.slug)}
+                    key={penName.slug}
+                    name={penName.name}
+                    stats={[
+                      { label: "งานเขียน", value: portfolioNumber.format(penName.workCount) },
+                      { label: "ยอดวิว", value: portfolioNumber.format(penName.views) },
+                      { label: "ยอดอ่าน", value: portfolioNumber.format(penName.reads) },
+                      { label: "ผู้ติดตาม", value: penName.followers ?? "—", title: penName.followers ? undefined : "ยังไม่มีข้อมูลผู้ติดตาม" },
+                    ]}
+                  />
+                ))}
+              </ul>
+            </section>
+            <WriterPortfolioWorks
+                accountPath={path}
+                key={selectedPen?.slug ?? readerAccount.slug}
+                penNames={penNames.map(({ name, slug }) => ({ name, slug }))}
+                selectedPen={selectedPen?.slug}
+                works={visibleWorks}
+            />
+          </div>
+          <div className="grid min-w-0 gap-ds-4">
+            {readerAccount.bio && (
+              <section aria-labelledby="writer-bio-title" className="ds-card space-y-ds-2 p-ds-4">
+                <h2 className="text-ds-h3" id="writer-bio-title">แนะนำตัว</h2>
+                <p className="whitespace-pre-wrap break-words text-ds-body text-arn-muted">{opening}</p>
+                {bioImage && <Image alt={bioImage.alt} className="h-auto w-full rounded-ds-md" height={bioImage.height} sizes="(min-width: 1280px) 35vw, 100vw" src={bioImage.src} width={bioImage.width} />}
+                {paragraphs.map((paragraph, index) => <p className="whitespace-pre-wrap break-words text-ds-body text-arn-muted" key={index}>{paragraph}</p>)}
+              </section>
+            )}
+            {socialLinks.length > 0 && (
+              <section aria-labelledby="writer-contacts-title" className="ds-card space-y-ds-3 p-ds-4">
+                <h2 className="flex items-center gap-ds-2 text-ds-h3" id="writer-contacts-title"><FontAwesomeIcon aria-hidden="true" className="text-arn-accent-soft" icon={faIdCard} />ช่องทางการติดต่อ</h2>
+                <ul className="grid gap-ds-2">
+                  {socialLinks.map(({ platform, href }) => {
+                    const { icon, label } = socialPlatforms[platform];
+                    return (
+                      <li key={platform}>
+                        <Link className="ds-focus flex min-h-11 items-center gap-ds-2 rounded-ds-md border border-arn-border bg-arn-surface px-ds-3 py-ds-2 hover:border-arn-border-strong" href={href} prefetch={false} rel={platform === "email" ? undefined : "noopener noreferrer"} target={platform === "email" ? undefined : "_blank"}>
+                          <FontAwesomeIcon aria-hidden="true" className="w-4 shrink-0 text-arn-accent-soft" icon={icon} />
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-ds-body-sm font-medium">{label}</span>
+                            <span className="block break-all text-ds-meta text-arn-muted">{href.replace(/^(mailto:|https?:\/\/)/, "")}</span>
+                          </span>
+                          <FontAwesomeIcon aria-hidden="true" className="h-3 w-3 shrink-0 text-arn-muted" icon={faArrowUpRightFromSquare} />
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            )}
+            {earnedBadges.length > 0 && <PublicProfileBadges badges={earnedBadges} />}
+            {followedWriters.length > 0 && (
+              <section aria-labelledby="writer-following-title" className="ds-card space-y-ds-3 p-ds-4">
+                <h2 className="flex items-center gap-ds-2 text-ds-h3" id="writer-following-title"><FontAwesomeIcon aria-hidden="true" className="h-4 w-4 text-arn-accent-soft" icon={faUsers} /> นักเขียนที่ติดตาม</h2>
+                <ul className={profileStyles.followingGrid}>
+                  {followedWriters.map(writer => (
+                    <li className="min-w-0" key={writer.name}>
+                      <Link className={profileStyles.followingWriter} href={`/writers/${encodeURIComponent(writer.username)}`}>
+                        <Image alt="" height={64} src={writer.image} width={64} />
+                        <strong>{writer.name}</strong>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
             )}
           </div>
         </div>
-      </section>
-    </main>
+      </main>
+      <Footer responsive />
+    </div>
   );
 }

@@ -140,10 +140,10 @@ const cartoonSlides: ReadHeroStory[] = [
   },
 ];
 
-const heroes: Record<ReadModeId, { label: string; path: string; actionArtId: string; stories: ReadHeroStory[] }> = {
-  novel: { label: "นิยาย", path: "/read", actionArtId: "fantasy", stories: novelSlides },
-  fanfic: { label: "แฟนฟิค", path: "/read/fanfic", actionArtId: "boylove", stories: fanficSlides },
-  cartoon: { label: "การ์ตูน", path: "/read/cartoon", actionArtId: "readathon", stories: cartoonSlides },
+const heroes: Record<ReadModeId, { label: string; path: string; stories: ReadHeroStory[] }> = {
+  novel: { label: "นิยาย", path: "/read", stories: novelSlides },
+  fanfic: { label: "แฟนฟิค", path: "/read/fanfic", stories: fanficSlides },
+  cartoon: { label: "การ์ตูน", path: "/read/cartoon", stories: cartoonSlides },
 };
 
 const slidesByMode = Object.fromEntries(
@@ -157,13 +157,11 @@ const slidesByMode = Object.fromEntries(
       author: story.author,
       imageAlt: story.alt,
       href: `${hero.path}?title=${encodeURIComponent(story.hrefTitle)}`,
-      bookmarkTitle: story.hrefTitle,
       actionLabel: "อ่านเรื่องนี้",
-      actionArtId: hero.actionArtId,
       art: {
-        desktop: `${image}-pc-art-title.webp`,
-        tablet: `${image}-tablet-art-title.webp`,
-        mobile: `${image}-mobile-art-title.webp`,
+        desktop: `${image}-pc-complete.webp`,
+        tablet: `${image}-tablet-complete.webp`,
+        mobile: `${image}-mobile-complete.webp`,
       },
     };
   })]),

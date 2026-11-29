@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { communityThreadsByRoom, ThreadMetrics, type FeedPost } from "@/components/CommunityFeed";
 import { getCommunityReplyCount } from "@/data/communityReplies";
-import { communitySectionHref, type CommunityRoom } from "@/data/communityRooms";
+import { communityRulesHref, communitySectionHref, type CommunityRoom } from "@/data/communityRooms";
 import { communityRules } from "@/data/communityRules";
 import { communityRoomHref, communityTagKey, rankCommunityTags } from "@/data/communityTags";
 
@@ -35,37 +35,43 @@ function CardHeader({ title, showAll = true, href = "#community-feed-title" }: {
   );
 }
 
-function CommunitySidebar({ room, posts, tag = "" }: { room?: CommunityRoom; posts?: FeedPost[]; tag?: string }) {
+export function CommunityPopularTags({ room, posts, tag, search, className }: { room: CommunityRoom; posts: FeedPost[]; tag: string; search: string; className?: string }) {
+  const popularTags = rankCommunityTags(posts).slice(0, 8);
+  if (!popularTags.length) return null;
+
+  return (
+    <SidebarCard className={className}>
+      <h2 className="sidebar-title mb-ds-2">แท็กยอดนิยม</h2>
+      <ul className="flex flex-wrap gap-ds-2 xl:block xl:divide-y xl:divide-arn-border xl:overflow-hidden xl:rounded-ds-md xl:border xl:border-arn-border xl:bg-arn-surface">
+        {popularTags.map(({ label, count }) => {
+          const active = communityTagKey(label) === communityTagKey(tag);
+          return (
+            <li className="min-w-0 max-w-full" key={label}>
+              <Link
+                aria-current={active ? "true" : undefined}
+                className={`flex min-h-8 items-center justify-between gap-ds-2 rounded-full border px-ds-3 py-ds-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-arn-accent xl:min-h-11 xl:rounded-none xl:border-0 xl:py-ds-2 ${active ? "border-section-community bg-arn-raised text-arn-accent-soft" : "border-arn-border bg-arn-surface-soft text-arn-muted hover:border-arn-border-strong hover:text-arn-text xl:bg-transparent xl:hover:bg-arn-surface-soft"}`}
+                href={communityRoomHref(room, { tag: active ? undefined : label, search })}
+              >
+                <span className="min-w-0 break-words text-ds-body-sm font-medium">#{label}</span>
+                <span className="sidebar-meta hidden shrink-0 text-arn-subtle xl:block">{count} กระทู้</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </SidebarCard>
+  );
+}
+
+function CommunitySidebar({ room, posts, tag = "", search = "" }: { room?: CommunityRoom; posts?: FeedPost[]; tag?: string; search?: string }) {
   const threads = posts ?? (room ? communityThreadsByRoom[room] : []);
   const roomThreads = room && [...threads]
     .sort((a, b) => getCommunityReplyCount(b.slug) - getCommunityReplyCount(a.slug))
     .slice(0, 4);
-  const popularTags = room ? rankCommunityTags(threads).slice(0, 8) : [];
 
   return (
-    <aside aria-label="ข้อมูลชุมชนเพิ่มเติม" className="space-y-3">
-      {room && popularTags.length > 0 && (
-        <SidebarCard>
-          <h2 className="sidebar-title mb-ds-2">แท็กยอดนิยม</h2>
-          <ul className="divide-y divide-arn-border overflow-hidden rounded-ds-md border border-arn-border bg-arn-surface">
-            {popularTags.map(({ label, count }) => {
-              const active = communityTagKey(label) === communityTagKey(tag);
-              return (
-                <li key={label}>
-                  <Link
-                    aria-current={active ? "true" : undefined}
-                    className={`flex min-h-11 items-center justify-between gap-ds-2 px-ds-3 py-ds-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-arn-accent ${active ? "bg-arn-raised text-arn-accent-soft" : "text-arn-muted hover:bg-arn-surface-soft hover:text-arn-text"}`}
-                    href={communityRoomHref(room, { tag: active ? undefined : label })}
-                  >
-                    <span className="min-w-0 break-words text-ds-body-sm font-medium">#{label}</span>
-                    <span className="sidebar-meta shrink-0 text-arn-subtle">{count} กระทู้</span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </SidebarCard>
-      )}
+    <aside aria-label="ข้อมูลชุมชนเพิ่มเติม" className={`flex-col gap-3 ${room ? "hidden xl:flex" : "flex"}`}>
+      {room && <CommunityPopularTags posts={threads} room={room} search={search} tag={tag} />}
       <SidebarCard>
         <div className="mb-2.5 flex items-center gap-2">
           <h2 className="sidebar-title">{room ? "กระทู้ที่กำลังพูดถึงในห้อง" : "กำลังพูดถึง"}</h2>
@@ -109,7 +115,7 @@ function CommunitySidebar({ room, posts, tag = "" }: { room?: CommunityRoom; pos
               </li>
             ))}
           </ul>
-          <Link className="ds-button-secondary w-full gap-ds-2 rounded-full border-arn-accent text-arn-accent-soft" href={room === "general" ? "/community/rules" : `/community/rules?room=${room}`}>
+          <Link className="ds-button-secondary w-full gap-ds-2 rounded-full border-arn-accent text-arn-accent-soft" href={communityRulesHref(room)}>
             อ่านกติกาแบบเต็ม
             <FontAwesomeIcon aria-hidden="true" className="h-3 w-3" icon={faChevronRight} />
           </Link>
@@ -139,7 +145,7 @@ function CommunitySidebar({ room, posts, tag = "" }: { room?: CommunityRoom; pos
         </div>
       </SidebarCard>
 
-      <section aria-label="แรงบันดาลใจจากชุมชน" className="ds-card relative aspect-square overflow-hidden">
+      <section aria-label="แรงบันดาลใจจากชุมชน" className="ds-card relative hidden aspect-square overflow-hidden xl:block">
         <Image alt="เรื่องราวของคุณอาจเป็นแรงบันดาลใจให้ใครบางคนเริ่มต้นเขียนเรื่องราวของตัวเอง" className="object-cover" fill sizes="330px" src="/images/community/inspiration-banner-square-text.png" />
       </section>
     </aside>

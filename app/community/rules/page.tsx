@@ -1,6 +1,5 @@
-import Link from "next/link";
+import CompactPageHeader from "@/components/CompactPageHeader";
 import Footer from "@/components/Footer";
-import TopMenu from "@/components/TopMenu";
 import { communityRooms, type CommunityRoom } from "@/data/communityRooms";
 import { communityRules } from "@/data/communityRules";
 import { communityRoomHref } from "@/data/communityTags";
@@ -14,13 +13,10 @@ export default async function CommunityRulesPage({ searchParams }: { searchParam
   const returnRoom = typeof room === "string" && Object.hasOwn(communityRooms, room) ? room as CommunityRoom : "general";
 
   return (
-    <main className="ds-page-shell min-h-screen pt-[82px]">
-      <TopMenu fixed initialLoggedIn={false} showMobileMenu />
-      <article className="mx-auto max-w-3xl px-ds-4 py-ds-8">
-        <Link className="text-ds-body-sm text-arn-muted hover:text-arn-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-arn-accent" href={communityRoomHref(returnRoom)}>
-          <span aria-hidden="true">←</span> กลับไป{communityRooms[returnRoom].label}
-        </Link>
-        <div className="ds-card mt-ds-4 p-ds-5 sm:p-ds-7">
+    <div className="ds-page-shell min-h-screen">
+      <CompactPageHeader backHref={communityRoomHref(returnRoom)} backLabel="กลับไปหน้าก่อนหน้า" brandHref="/" browserBack context="กติกาชุมชน" title={communityRooms[returnRoom].label} sticky />
+      <main className="mx-auto max-w-3xl px-ds-4 py-ds-8">
+        <article className="ds-card p-ds-5 sm:p-ds-7">
           <h1 className="text-ds-h2">กติกาชุมชน</h1>
           <ol className="mt-ds-5 divide-y divide-arn-border">
             {communityRules.map(({ title, details }, index) => (
@@ -33,9 +29,9 @@ export default async function CommunityRulesPage({ searchParams }: { searchParam
               </li>
             ))}
           </ol>
-        </div>
-      </article>
+        </article>
+      </main>
       <Footer responsive />
-    </main>
+    </div>
   );
 }

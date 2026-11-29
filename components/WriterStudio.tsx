@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
-import { faHouse, faFolderOpen, faChartSimple, faComment, faCalendarDays, faWandMagicSparkles, faPen, faBookOpen, faUsers, faDiagramProject, faFileLines, faChevronRight, faEye, faPlus, faClock, faEllipsisVertical, faPalette, faGlobe, faArrowRight,  faPenToSquare, faTrashCan,  faShareNodes, faPuzzlePiece } from "@fortawesome/free-solid-svg-icons";
+import { faFolderOpen, faCalendarDays, faWandMagicSparkles, faPen, faBookOpen, faUsers, faDiagramProject, faFileLines, faChevronRight, faEye, faPlus, faClock, faEllipsisVertical, faPalette, faGlobe, faArrowRight,  faPenToSquare, faTrashCan,  faShareNodes, faPuzzlePiece } from "@fortawesome/free-solid-svg-icons";
 import UnbuiltPageModal from "@/components/UnbuiltPageModal";
 import WriterCharacterModal from "@/components/WriterCharacterModal";
 import WriterPlotModal from "@/components/WriterPlotModal";
@@ -14,20 +14,20 @@ import WriterStoryWorldModal from "@/components/WriterStoryWorldModal";
 import WriterRelationshipsModal from "@/components/WriterRelationshipsModal";
 import WriterPlotThreadsModal from "@/components/WriterPlotThreadsModal";
 import type { UnbuiltPage } from "@/data/unbuilt-pages";
+import { withWriterProjectCover } from "@/data/storyCovers";
 import { initialPublications, scheduleProjects, parseDay, type Publication } from "@/data/writer-schedule";
 import { ScheduleEditor } from "./WriterSchedule";
+import WriterStudioNav from "./WriterStudioNav";
 import shell from "./WriterStudioShell.module.css";
 import styles from "./WriterStudio.module.css";
 
-const projects = [
+const studioProjectSamples = [
   { id: "moon", title: "จันทร์เหนือวังหลวง", cover: "/images/category-books/china-01.webp", kind: "novel", statusLabel: "กำลังเขียน", tags: ["ย้อนยุค", "ดราม่า", "Coming of Age"], chapters: 32, target: 50, percent: 64, updated: "2 ชั่วโมงที่แล้ว", views: "421K", likes: "17.9K", comments: 326 },
   { id: "sky", title: "Sky of Tomorrow", cover: "/images/book-sky-tomorrow.webp", kind: "fanfic", statusLabel: "กำหนดเผยแพร่", tags: ["แฟนตาซี", "โรแมนติก", "ผจญภัย"], chapters: 18, target: 30, percent: 60, updated: "1 วันที่แล้ว", views: "128K", likes: "6.4K", comments: 142 },
   { id: "fog", title: "เสียงในม่านหมอก", cover: "/images/book-between-lines.webp", kind: "novel", statusLabel: "จบแล้ว", tags: ["ลึกลับ", "เหนือธรรมชาติ"], chapters: 24, target: 24, percent: 38, updated: "3 วันที่แล้ว", views: "24K", likes: "12K", comments: 45 },
 ] as const;
+const projects = studioProjectSamples.map(withWriterProjectCover);
 
-const navigation = [
-  ["ภาพรวม", faHouse, "home"], ["เรื่องของฉัน", faFolderOpen, "projects"], ["ข้อมูลเชิงลึก", faChartSimple, "insights"], ["ความคิดเห็น", faComment, "comments"], ["ตารางเผยแพร่", faCalendarDays, "schedule"],
-] as const;
 const tools = [
   { title: "ตัวละคร", description: "สร้างตัวละครให้มีชีวิต", icon: faUsers, tone: "green" },
   { title: "โครงเรื่อง", description: "วางเรื่องตั้งแต่ต้นจนจบ", icon: faDiagramProject, tone: "pink" },
@@ -78,23 +78,13 @@ export default function WriterStudio() {
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
   }, [pending]);
-  const navigate = (id: string, label: string) => {
-    if (id === "home") { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
-    if (["projects", "draft", "tools", "insights"].includes(id)) {
-      document.getElementById(id === "draft" ? "projects" : id)?.scrollIntoView({ behavior: "smooth", block: "start" });
-      return;
-    }
-    openFeature(label, id);
-  };
 
   return (
     <main className={`${shell.stage} ${shell.overviewStage} ${styles.stage}`}>
       <div className={`${shell.layout} ${shell.overviewLayout} ${styles.layout}`}>
         <aside className={`ds-card ${shell.navigation} ${shell.overviewNavigation} ${styles.navigation}`}>
           <h2 className="text-ds-h3">Writer Studio</h2>
-          <nav aria-label="เมนูนักเขียน">
-            {navigation.map(([label, icon, id]) => id === "projects" || id === "insights" || id === "comments" || id === "schedule" ? <Link key={id} href={`/write/${id}`} className={shell.navItem}><Icon icon={icon} /><span>{label}</span></Link> : <button key={id} type="button" className={`${shell.navItem} ${id === "home" ? shell.activeNav : ""}`} onClick={() => navigate(id, label)}><Icon icon={icon} /><span>{label}</span></button>)}
-          </nav>
+          <WriterStudioNav />
           <div className={shell.quote}><p>“ทุกเรื่องราว<br />เริ่มต้นจากจินตนาการ<br />และเติบโตได้เสมอ<br />ที่นี่... ARN SPACE”</p><span aria-hidden="true">— ◇ —</span></div>
         </aside>
 

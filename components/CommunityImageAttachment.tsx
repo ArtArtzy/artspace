@@ -4,9 +4,7 @@ import { faImage } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Image from "next/image";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-
-const imageTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
-const maxImageBytes = 1024 * 1024;
+import { communityImageTypes, maxCommunityImageBytes } from "@/data/communityAttachments";
 
 type CommunityImageAttachmentProps = {
   id: string;
@@ -34,7 +32,7 @@ export default function CommunityImageAttachment({ id, image, onChange, children
 
   function pickImage(file?: File) {
     if (!file) return;
-    if (!imageTypes.includes(file.type) || file.size > maxImageBytes) {
+    if (!communityImageTypes.includes(file.type) || file.size > maxCommunityImageBytes) {
       if (input.current) input.current.value = "";
       setError("เลือกรูปนามสกุล JPG, PNG, WebP หรือ GIF ขนาดไม่เกิน 1 เมกะไบต์");
       onChange(null);
@@ -47,7 +45,7 @@ export default function CommunityImageAttachment({ id, image, onChange, children
   return (
     <div>
       <input
-        accept={imageTypes.join(",")}
+        accept={communityImageTypes.join(",")}
         hidden
         id={id}
         onChange={(event) => pickImage(event.target.files?.[0])}

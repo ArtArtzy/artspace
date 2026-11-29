@@ -1,8 +1,12 @@
 "use client";
 
+import { faCheck, faIdCard, faLock, faShieldHalved, faSliders, faXmark } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import AgeVerificationMockup from "@/components/AgeVerificationMockup";
+import { isAgeRestrictedGenre, maxSelectedGenres } from "@/data/reader-preferences";
 
 type Category = {
   label: string;
@@ -10,7 +14,6 @@ type Category = {
   special?: boolean;
   genreMenu?: boolean;
   menuOnly?: boolean;
-  requiresVerification?: boolean;
   color: string;
   icon: "all" | "more" | "heart" | "double-heart" | "spark" | "bookmark" | "trending" | "flame" | "book" | "check" | "bl" | "gl" | "fantasy" | "china" | "isekai" | "romance-fantasy" | "drama" | "detective" | "mystery" | "horror" | "action" | "sci-fi" | "life" | "comedy" | "anime" | "game" | "tv" | "other";
 };
@@ -28,17 +31,17 @@ const genreCategories: Category[] = [
   { label: "แอ๊กชั่น", color: "text-[#ff6d55]", icon: "action" },
   { label: "ไซไฟ", color: "text-[#42e7e0]", icon: "sci-fi" },
   { label: "คอมเมดี้", color: "text-[#f4cf4e]", icon: "comedy" },
-  { label: "รักผู้ใหญ่", color: "text-[#f28baf]", icon: "romance-fantasy", menuOnly: true, requiresVerification: true },
-  { label: "วายห้องลับ", color: "text-[#76a9ff]", icon: "bl", menuOnly: true, requiresVerification: true },
-  { label: "ยูริห้องลับ", color: "text-[#ff91ae]", icon: "gl", menuOnly: true, requiresVerification: true },
+  { label: "รักผู้ใหญ่", color: "text-[#f28baf]", icon: "romance-fantasy", menuOnly: true },
+  { label: "วายห้องลับ", color: "text-[#76a9ff]", icon: "bl", menuOnly: true },
+  { label: "ยูริห้องลับ", color: "text-[#ff91ae]", icon: "gl", menuOnly: true },
   { label: "ดราม่าเข้มข้น", color: "text-[#ff8d78]", icon: "drama", menuOnly: true },
   { label: "โรแมนซ์แฟนตาซี", color: "text-[#d28cff]", icon: "romance-fantasy", menuOnly: true },
   { label: "เกมและโลกเสมือน", color: "text-[#77b7ff]", icon: "game", menuOnly: true },
   { label: "อนิเมะ", color: "text-[#f5a1ff]", icon: "anime", menuOnly: true },
   { label: "แฟชั่นและไลฟ์สไตล์", color: "text-[#69e6c2]", icon: "life", menuOnly: true },
-  { label: "เรทผู้ใหญ่", color: "text-[#ff7899]", icon: "drama", menuOnly: true, requiresVerification: true },
-  { label: "โรแมนติกผู้ใหญ่", color: "text-[#f28baf]", icon: "romance-fantasy", menuOnly: true, requiresVerification: true },
-  { label: "อนิเมะผู้ใหญ่", color: "text-[#f5a1ff]", icon: "anime", menuOnly: true, requiresVerification: true },
+  { label: "เรทผู้ใหญ่", color: "text-[#ff7899]", icon: "drama", menuOnly: true },
+  { label: "โรแมนติกผู้ใหญ่", color: "text-[#f28baf]", icon: "romance-fantasy", menuOnly: true },
+  { label: "อนิเมะผู้ใหญ่", color: "text-[#f5a1ff]", icon: "anime", menuOnly: true },
 ];
 
 const categories: Category[] = [
@@ -46,30 +49,9 @@ const categories: Category[] = [
   { label: "ปรับแต่ง", color: "text-[#45ee83]", icon: "more", special: true, genreMenu: true },
 ];
 
-export const selectableGenreLabels = genreCategories
-  .filter((category) => category.label !== "ทั้งหมด" && !category.requiresVerification)
-  .map((category) => category.label);
-
-export const defaultGenreSelection = genreCategories
-  .filter((category) => category.label !== "ทั้งหมด")
-  .slice(0, 10)
-  .map((category) => category.label);
-
-const orderGenresWithProtectedLast = (labels: string[]) => {
-  const regularGenres: string[] = [];
-  const protectedGenres: string[] = [];
-
-  labels.forEach((label) => {
-    const category = genreCategories.find((item) => item.label === label);
-    if (category?.requiresVerification) {
-      protectedGenres.push(label);
-    } else {
-      regularGenres.push(label);
-    }
-  });
-
-  return [...regularGenres, ...protectedGenres];
-};
+const genreOptions = genreCategories.filter((category) => category.label !== "ทั้งหมด");
+export const selectableGenreLabels = genreOptions.map((category) => category.label).filter((label) => !isAgeRestrictedGenre(label));
+export const defaultGenreSelection = selectableGenreLabels.slice(0, maxSelectedGenres);
 
 const homeCategories: Category[] = [
   { label: "สำหรับคุณ", lines: ["สำหรับคุณ", "คัดสรรพิเศษเพื่อคุณ"], color: "text-[#20e99a]", icon: "heart" },
@@ -79,10 +61,25 @@ const homeCategories: Category[] = [
   { label: "เรื่องจบแล้ว", lines: ["เรื่องจบแล้ว", "เรื่องที่จบไปแล้ว"], color: "text-white/80", icon: "check" },
 ];
 
-function CategoryIcon({ type }: { type: Category["icon"] }) {
+const rasterCategoryIcons: Partial<Record<Category["icon"], { src: string; mask: string }>> = {
+  bl: { src: "/images/category-bl.png", mask: "[mask-image:url('/images/category-bl.png')]" },
+  gl: { src: "/images/category-yuri.png", mask: "[mask-image:url('/images/category-yuri.png')]" },
+  action: { src: "/images/category-action.png", mask: "[mask-image:url('/images/category-action.png')]" },
+};
+
+function CategoryIcon({ type, className, monochrome = false }: { type: Category["icon"]; className?: string; monochrome?: boolean }) {
+  const rasterIcon = rasterCategoryIcons[type];
+  if (rasterIcon) {
+    const size = className ?? "h-5 w-5";
+    if (monochrome) {
+      return <span aria-hidden="true" className={`block bg-current [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain] ${size} ${rasterIcon.mask}`} />;
+    }
+    return <Image alt="" aria-hidden="true" className={`${size} object-contain`} height={737} src={rasterIcon.src} width={737} />;
+  }
+
   const common = {
     "aria-hidden": true,
-    className: "h-7 w-7",
+    className: className ?? "h-7 w-7",
     fill: "none",
     viewBox: "0 0 24 24",
   };
@@ -159,14 +156,6 @@ function CategoryIcon({ type }: { type: Category["icon"] }) {
           <path d="m18.5 15 .6 2.1 2.1.6-2.1.6-.6 2.1-.6-2.1-2.1-.6 2.1-.6.6-2.1Z" fill="currentColor" />
         </svg>
       );
-    case "bl":
-      return (
-        <Image alt="" aria-hidden="true" className="h-5 w-5 object-contain" height={737} src="/images/category-bl.png" width={737} />
-      );
-    case "gl":
-      return (
-        <Image alt="" aria-hidden="true" className="h-5 w-5 object-contain" height={737} src="/images/category-yuri.png" width={737} />
-      );
     case "china":
       return (
         <svg {...common}>
@@ -209,10 +198,6 @@ function CategoryIcon({ type }: { type: Category["icon"] }) {
           <path d="M5.7 18.3V10a6.3 6.3 0 0 1 12.6 0v8.3l-2.1-1.7-2.1 1.7-2.1-1.7-2.1 1.7-2.1-1.7-2.1 1.7Z" stroke="currentColor" strokeLinejoin="round" strokeWidth="1.7" />
           <path d="M9.3 10.2h.01M14.7 10.2h.01" stroke="currentColor" strokeLinecap="round" strokeWidth="2.4" />
         </svg>
-      );
-    case "action":
-      return (
-        <Image alt="" aria-hidden="true" className="h-5 w-5 object-contain" height={737} src="/images/category-action.png" width={737} />
       );
     case "sci-fi":
       return (
@@ -276,43 +261,59 @@ export type CategoryFilterProps = {
   favoritesLabel?: string;
 };
 
-export function GenreIcon({ label }: { label: string }) {
+export function GenreIcon({ label, iconClassName, green = false }: { label: string; iconClassName?: string; green?: boolean }) {
   const category = genreCategories.find(item => item.label === label);
-  return category ? <span className={category.color}><CategoryIcon type={category.icon} /></span> : null;
+  return category ? <span className={green ? "shrink-0 text-arn-accent" : category.color}><CategoryIcon className={iconClassName} monochrome={green} type={category.icon} /></span> : null;
 }
 
 export default function CategoryFilter({ selected, onSelect, onSelectGenres, selectedGenres = [], showMyCategory = false, variant = "categories", stickyOffset = "menu", favoritesLabel }: CategoryFilterProps) {
   const isStandalone = variant === "profile" || Boolean(favoritesLabel);
-  const useDefaultGenres = !favoritesLabel && selectedGenres.length === 0;
   const modalRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const ageVerificationTriggerRef = useRef<HTMLButtonElement>(null);
+  const dialogTitleRef = useRef<HTMLHeadingElement>(null);
+  const dialogTitleId = useId();
   const [isGenreMenuOpen, setIsGenreMenuOpen] = useState(false);
-  const [draftGenres, setDraftGenres] = useState<string[]>(orderGenresWithProtectedLast(useDefaultGenres ? defaultGenreSelection : selectedGenres));
-  const [draggedGenreIndex, setDraggedGenreIndex] = useState<number | null>(null);
+  const [draftGenres, setDraftGenres] = useState<string[]>([]);
+  const [isAgeVerificationOpen, setIsAgeVerificationOpen] = useState(false);
+  const isLimitReached = draftGenres.length >= maxSelectedGenres;
+  const canApply = draftGenres.length > 0 || Boolean(favoritesLabel);
 
-  useEffect(() => {
-    if (isGenreMenuOpen) {
-      setDraftGenres(orderGenresWithProtectedLast(useDefaultGenres ? defaultGenreSelection : selectedGenres));
-    }
-  }, [isGenreMenuOpen, selectedGenres, useDefaultGenres]);
+  function openGenreMenu() {
+    const initialGenres = !favoritesLabel && selectedGenres.length === 0 ? defaultGenreSelection : selectedGenres;
+    setDraftGenres([...new Set(initialGenres)].filter((genre) => selectableGenreLabels.includes(genre)).slice(0, maxSelectedGenres));
+    setIsAgeVerificationOpen(false);
+    setIsGenreMenuOpen(true);
+  }
 
   useEffect(() => {
     if (!isGenreMenuOpen || variant === "home") return;
     const previousFocus = triggerRef.current ?? document.activeElement as HTMLElement | null;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    modalRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
     function handleKey(event: KeyboardEvent) {
-      if (event.key === "Escape") setIsGenreMenuOpen(false);
       if (event.key !== "Tab") return;
       const items = Array.from(modalRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], [tabindex="0"]') || []);
       const first = items[0], last = items[items.length - 1];
-      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === dialogTitleRef.current)) { event.preventDefault(); last?.focus(); }
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
     }
     document.addEventListener("keydown", handleKey);
     return () => { document.body.style.overflow = previousOverflow; document.removeEventListener("keydown", handleKey); previousFocus?.focus(); };
   }, [isGenreMenuOpen, variant]);
+
+  useEffect(() => {
+    if (!isGenreMenuOpen || variant === "home") return;
+    const focusTarget = isAgeVerificationOpen ? dialogTitleRef.current : ageVerificationTriggerRef.current;
+    focusTarget?.focus();
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      if (isAgeVerificationOpen) setIsAgeVerificationOpen(false);
+      else setIsGenreMenuOpen(false);
+    }
+    document.addEventListener("keydown", handleEscape);
+    return () => document.removeEventListener("keydown", handleEscape);
+  }, [isGenreMenuOpen, isAgeVerificationOpen, variant]);
 
   const visibleCategories: Category[] = variant === "home"
     ? homeCategories
@@ -328,18 +329,13 @@ export default function CategoryFilter({ selected, onSelect, onSelectGenres, sel
         ...categories,
       ]
     : categories;
-  const availableGenres = genreCategories.filter((category) => category.label !== "ทั้งหมด");
-
   const pinnedCategories = visibleCategories.filter((category) => category.label === "หมวดของฉัน" || category.label === "ทั้งหมด");
-  const orderedAvailableGenres = [
-    ...availableGenres.filter((category) => !category.requiresVerification),
-    ...availableGenres.filter((category) => category.requiresVerification),
-  ];
   const orderedVisibleCategories = variant === "home"
     ? visibleCategories
     : [
         ...pinnedCategories,
-        ...orderGenresWithProtectedLast(selectedGenres)
+        ...selectedGenres
+          .filter((label) => selectableGenreLabels.includes(label))
           .map((label) => visibleCategories.find((category) => category.label === label) ?? genreCategories.find((category) => category.label === label))
           .filter((category): category is Category => {
             if (!category) return false;
@@ -349,51 +345,33 @@ export default function CategoryFilter({ selected, onSelect, onSelectGenres, sel
       ];
 
   const toggleGenre = (category: Category) => {
-    if (category.requiresVerification) return;
-
-    setDraftGenres((current) => orderGenresWithProtectedLast(
+    setDraftGenres((current) => (
       current.includes(category.label)
         ? current.filter((label) => label !== category.label)
-        : current.length < 10 ? [...current, category.label] : current,
+        : current.length < maxSelectedGenres ? [...current, category.label] : current
     ));
   };
 
-  const removeGenre = (label: string) => {
-    setDraftGenres((current) => orderGenresWithProtectedLast(current.filter((item) => item !== label)));
-  };
-
   const applyGenres = () => {
-    if (draftGenres.length === 0 && !favoritesLabel) return;
-    onSelectGenres?.(orderGenresWithProtectedLast(draftGenres));
+    if (!canApply) return;
+    onSelectGenres?.(draftGenres);
     setIsGenreMenuOpen(false);
-  };
-
-  const moveGenre = (index: number, direction: -1 | 1) => {
-    const nextIndex = index + direction;
-    if (nextIndex < 0 || nextIndex >= draftGenres.length) return;
-
-    setDraftGenres((current) => {
-      const next = [...current];
-      [next[index], next[nextIndex]] = [next[nextIndex], next[index]];
-      return orderGenresWithProtectedLast(next);
-    });
-  };
-
-  const dropGenre = (targetIndex: number) => {
-    if (draggedGenreIndex === null || draggedGenreIndex === targetIndex) return;
-
-    setDraftGenres((current) => {
-      const next = [...current];
-      const [draggedGenre] = next.splice(draggedGenreIndex, 1);
-      next.splice(targetIndex, 0, draggedGenre);
-      return orderGenresWithProtectedLast(next);
-    });
-    setDraggedGenreIndex(null);
   };
 
   return (
     <section aria-label={variant === "home" ? "เลือกการสำรวจ" : "เลือกหมวดหมู่"} className={isStandalone ? "contents" : `${stickyOffset === "read" || stickyOffset === "page-banner" ? "top-[142px] mt-0" : "top-[82px] mt-3"} sticky z-40 mx-auto w-full max-w-[1400px] scroll-mt-[158px] bg-arn-canvas px-2 pb-[18px] pt-1 shadow-[0_8px_20px_rgba(0,0,0,.24)]`} id={isStandalone ? undefined : "category-filter"}>
-      {isStandalone ? <button ref={triggerRef} type="button" aria-haspopup="dialog" className={favoritesLabel ? "ds-button-secondary min-h-11 px-ds-4 text-ds-body-sm" : "text-ds-meta text-arn-accent-soft hover:text-arn-text"} onClick={() => setIsGenreMenuOpen(true)}>{favoritesLabel ?? "แก้ไข"}</button> : <div className={`flex w-full flex-nowrap gap-2 overflow-hidden ${variant === "home" ? "grid grid-cols-5" : ""}`}>
+      {isStandalone ? (
+        <button
+          aria-haspopup="dialog"
+          className={favoritesLabel ? "ds-button-secondary min-h-11 shrink-0 gap-ds-1 px-ds-3 text-ds-meta font-medium text-arn-accent-soft xl:text-ds-body xl:font-medium" : "text-ds-meta text-arn-accent-soft hover:text-arn-text"}
+          onClick={openGenreMenu}
+          ref={triggerRef}
+          type="button"
+        >
+          {favoritesLabel && <FontAwesomeIcon aria-hidden="true" className="h-3 w-3" icon={faSliders} />}
+          {favoritesLabel ?? "แก้ไข"}
+        </button>
+      ) : <div className={`flex w-full flex-nowrap gap-2 overflow-hidden ${variant === "home" ? "grid grid-cols-5" : ""}`}>
         {orderedVisibleCategories.map((category) => {
           const isSelected = selected === category.label;
           const buttonClass = variant === "home"
@@ -419,7 +397,7 @@ export default function CategoryFilter({ selected, onSelect, onSelectGenres, sel
               aria-pressed={isSelected}
               className={buttonClass}
               key={category.label}
-              onClick={() => category.genreMenu ? setIsGenreMenuOpen(true) : onSelect?.(category.label)}
+              onClick={() => category.genreMenu ? openGenreMenu() : onSelect?.(category.label)}
               type="button"
             >
               {variant === "home" ? (
@@ -444,99 +422,92 @@ export default function CategoryFilter({ selected, onSelect, onSelectGenres, sel
       </div>}
 
       {isGenreMenuOpen && variant !== "home" && createPortal(
-        <div ref={modalRef} aria-labelledby="genre-preferences-title" aria-modal="true" className="fixed inset-0 z-[80] flex items-center justify-center bg-[#020504]/75 px-4 py-6 backdrop-blur-[3px]" role="dialog">
-          <div className="max-h-[min(720px,calc(100vh-48px))] w-full max-w-[680px] overflow-y-auto rounded-[14px] border border-[#1d6146] bg-[#0d1512] p-4 shadow-[0_20px_80px_rgba(0,0,0,.55)] sm:p-5" onClick={(event) => event.stopPropagation()}>
-            <div className="flex items-start justify-between gap-4">
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-ds-3 backdrop-blur-sm md:p-ds-4">
+          <div
+            aria-labelledby={dialogTitleId}
+            aria-modal="true"
+            className="ds-section flex max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl flex-col border-arn-border-strong md:max-h-[calc(100dvh-2rem)]"
+            ref={modalRef}
+            role="dialog"
+          >
+            <header className="flex shrink-0 items-start justify-between gap-ds-3 border-b border-arn-border px-ds-4 py-ds-3 md:px-ds-5">
               <div>
-                <h2 id="genre-preferences-title" className="text-[20px] font-semibold text-white">เลือกหมวดที่คุณสนใจ</h2>
-                <p className="mt-1 text-[12px] text-white/50">เลือกได้สูงสุด 10 หมวด เพื่อปรับรายการเรื่องให้ตรงกับคุณ</p>
+                {isAgeVerificationOpen && (
+                  <span className="mb-ds-3 inline-flex h-11 w-11 items-center justify-center rounded-ds-md bg-arn-accent/10 text-arn-accent-soft">
+                    <FontAwesomeIcon aria-hidden="true" className="h-5 w-5" icon={faShieldHalved} />
+                  </span>
+                )}
+                <h2 className="text-ds-h2" id={dialogTitleId} ref={dialogTitleRef} tabIndex={-1}>{isAgeVerificationOpen ? "ยืนยันอายุของคุณ" : "จัดการหมวด"}</h2>
+                <p className="mt-ds-1 text-ds-body-sm text-arn-muted">
+                  {isAgeVerificationOpen ? "ยืนยันว่าคุณมีอายุ 18 ปีขึ้นไปเพื่อเปิดหมวดสำหรับผู้ใหญ่" : `เลือกหมวดที่ชื่นชอบได้สูงสุด ${maxSelectedGenres} หมวด`}
+                </p>
               </div>
-              <button aria-label="ปิดหน้าต่างเลือกหมวด" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/10 text-lg text-white/60 transition hover:border-white/25 hover:text-white" onClick={() => setIsGenreMenuOpen(false)} type="button">×</button>
-            </div>
+              {!isAgeVerificationOpen && (
+                <button aria-label="ปิดหน้าต่างจัดการหมวด" className="ds-button-secondary min-h-11 min-w-11 shrink-0" onClick={() => setIsGenreMenuOpen(false)} type="button">
+                  <FontAwesomeIcon aria-hidden="true" className="h-4 w-4" icon={faXmark} />
+                </button>
+              )}
+            </header>
 
-            <div className="mt-4 flex items-start gap-3 rounded-[9px] border border-[#174c3a] bg-[#0b2119] px-3 py-3">
-              <svg aria-hidden="true" className="mt-0.5 h-6 w-6 shrink-0 text-white/80" fill="none" viewBox="0 0 24 24"><path d="M6.5 10V7.8A5.5 5.5 0 0 1 12 2.3a5.5 5.5 0 0 1 5.5 5.5V10M5 10h14v10.5H5V10Z" stroke="currentColor" strokeLinejoin="round" strokeWidth="1.7" /><path d="M12 14v2.5" stroke="currentColor" strokeLinecap="round" strokeWidth="1.7" /></svg>
-              <div className="min-w-0 flex-1">
-                <p className="text-[13px] font-semibold text-white">บางหมวดมีเนื้อหาที่ต้องยืนยันตัวตนก่อนเข้าใช้งาน</p>
-                <p className="mt-1 text-[11px] leading-relaxed text-white/50">เพื่อความปลอดภัยของผู้ใช้งาน กรุณายืนยันตัวตนก่อนเลือกหมวดที่มีการจำกัดอายุ</p>
+            {isAgeVerificationOpen ? (
+              <div className="min-h-0 overflow-y-auto px-ds-4 py-ds-3 md:px-ds-5" key="age-verification">
+                <AgeVerificationMockup />
               </div>
-              <a aria-label="ไปหน้ายืนยันตัวตน" className="shrink-0 rounded-[6px] border border-[#1be27e] px-2.5 py-1.5 text-[11px] font-medium text-[#58eaa9] transition hover:bg-[#123722]" href="/verify-identity">
-                ยืนยันตัวตนเพิ่ม →
-              </a>
-            </div>
-
-            <div className="mt-4 grid gap-3 md:grid-cols-2">
-              <section aria-labelledby="available-genres-title" className="rounded-[9px] border border-white/[0.08] bg-[#101714] p-3">
-                <div className="flex items-center justify-between gap-3">
-                  <h3 className="text-[12px] font-medium text-white/85" id="available-genres-title">หมวดที่มีให้เลือก</h3>
-                  <span className="text-[10px] text-white/45">คลิกเพื่อเพิ่ม →</span>
+            ) : (
+              <div className="min-h-0 overflow-y-auto px-ds-4 py-ds-3 md:px-ds-5" key="genre-list">
+                <div className="mb-ds-3 rounded-ds-md border border-arn-border bg-arn-surface p-ds-3">
+                  <div className="flex flex-wrap items-center justify-between gap-ds-2">
+                    <p className="text-ds-body-sm text-arn-muted">หมวด 18+ ต้องยืนยันอายุด้วยบัตรประชาชน</p>
+                    <button aria-haspopup="dialog" className="ds-button-secondary min-h-11 gap-ds-2 px-ds-3 text-ds-body-sm" onClick={() => setIsAgeVerificationOpen(true)} ref={ageVerificationTriggerRef} type="button">
+                      <FontAwesomeIcon aria-hidden="true" className="h-4 w-4" icon={faIdCard} />
+                      ยืนยันอายุ
+                    </button>
+                  </div>
                 </div>
-                <div className="mt-2 max-h-[330px] space-y-1.5 overflow-y-auto pr-1">
-                  {orderedAvailableGenres.filter((category) => !draftGenres.includes(category.label)).map((category) => {
-                    const isLocked = Boolean(category.requiresVerification);
-                    const isLimitReached = draftGenres.length >= 10;
+                <ul aria-label="หมวดที่ชื่นชอบ" className="grid gap-ds-2 sm:grid-cols-2">
+                  {genreOptions.map((category) => {
+                    const isPicked = draftGenres.includes(category.label);
+                    const isLocked = isAgeRestrictedGenre(category.label);
 
                     return (
-                      <button
-                        aria-label={`${isLocked ? "ล็อก " : "เพิ่ม "}${category.label}`}
-                        className={`flex min-h-[52px] w-full items-center gap-2 rounded-[7px] border border-white/10 bg-[#121a17] px-2.5 py-2 text-left transition ${isLocked || isLimitReached ? "cursor-not-allowed opacity-50" : "hover:border-[#1be27e]/60 hover:bg-[#17251f]"}`}
-                        disabled={isLocked || isLimitReached}
-                        key={category.label}
-                        onClick={() => toggleGenre(category)}
-                        type="button"
-                      >
-                        <span className={category.color}><CategoryIcon type={category.icon} /></span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[12px] font-medium text-white/90">{category.label}</span>
-                          <span className="mt-0.5 block text-[10px] text-white/45">{isLocked ? "ต้องยืนยันตัวตน" : isLimitReached ? "ครบ 10 หมวดแล้ว" : "เพิ่มในรายการที่เลือก"}</span>
-                        </span>
-                        <span aria-hidden="true" className="shrink-0 text-[16px] text-white/45">{isLocked ? "🔒" : isLimitReached ? "•" : "→"}</span>
-                      </button>
+                      <li key={category.label} className="min-w-0">
+                        <button
+                          aria-pressed={isPicked}
+                          className={`flex min-h-12 w-full items-center gap-ds-2 rounded-ds-md border px-ds-3 py-ds-2 text-left text-ds-body-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-arn-accent disabled:cursor-not-allowed disabled:border-arn-border disabled:text-arn-subtle ${isPicked ? "border-arn-accent bg-arn-surface-soft text-arn-accent-soft" : "border-arn-border bg-arn-surface text-arn-text enabled:hover:border-arn-border-strong"}`}
+                          disabled={isLocked || (isLimitReached && !isPicked)}
+                          onClick={() => toggleGenre(category)}
+                          type="button"
+                        >
+                          <span className={category.color}><CategoryIcon className="h-5 w-5" type={category.icon} /></span>
+                          <span className="min-w-0 flex-1 font-medium">{category.label}</span>
+                          {isLocked && (
+                            <span className="inline-flex shrink-0 items-center gap-ds-1 text-ds-meta text-arn-muted">
+                              <FontAwesomeIcon aria-hidden="true" className="h-3 w-3" icon={faLock} />
+                              18+
+                            </span>
+                          )}
+                          {isPicked && <FontAwesomeIcon aria-hidden="true" className="h-3 w-3 shrink-0" icon={faCheck} />}
+                        </button>
+                      </li>
                     );
                   })}
-                  {availableGenres.every((category) => draftGenres.includes(category.label)) && <p className="py-5 text-center text-[11px] text-white/35">เลือกครบทุกหมวดแล้ว</p>}
-                </div>
-              </section>
-
-              <section aria-labelledby="selected-genres-title" className="rounded-[9px] border border-[#1b5944] bg-[#0d2118] p-3">
-                <div className="flex items-center justify-between gap-3">
-                  <h3 className="text-[12px] font-medium text-white/85" id="selected-genres-title">หมวดที่คุณเลือก</h3>
-                  <span className="text-[10px] text-[#58eaa9]">{draftGenres.length}/10 หมวด · ลากเพื่อเรียง</span>
-                </div>
-                <div className="mt-2 max-h-[330px] space-y-1.5 overflow-y-auto pr-1">
-                  {draftGenres.map((label, index) => (
-                    <div
-                      className={`flex min-w-0 cursor-grab items-center gap-2 rounded-[7px] border border-[#1b5944] bg-[#102a1e] px-2 py-2 transition active:cursor-grabbing ${draggedGenreIndex === index ? "opacity-50" : ""}`}
-                      tabIndex={isStandalone ? 0 : undefined}
-                      aria-label={isStandalone ? `${label} ลำดับ ${index + 1} ใช้ปุ่มลูกศรขึ้นลงเพื่อเรียง` : undefined}
-                      onKeyDown={event => { if (event.key === "ArrowUp" || event.key === "ArrowDown") { event.preventDefault(); moveGenre(index, event.key === "ArrowUp" ? -1 : 1); } }}
-                      draggable
-                      key={label}
-                      onDragEnd={() => setDraggedGenreIndex(null)}
-                      onDragOver={(event) => event.preventDefault()}
-                      onDragStart={() => setDraggedGenreIndex(index)}
-                      onDrop={(event) => {
-                        event.preventDefault();
-                        dropGenre(index);
-                      }}
-                    >
-                      <span aria-hidden="true" className="select-none text-[15px] leading-none text-white/35">⠿</span>
-                      <span className="w-5 shrink-0 text-center text-[11px] font-semibold text-[#58eaa9]">{index + 1}</span>
-                      <span className="min-w-0 flex-1 truncate text-[12px] text-white/90">{label}</span>
-                      <button aria-label={`นำ ${label} ออกจากรายการ`} className="flex h-7 w-7 shrink-0 items-center justify-center rounded border border-white/10 text-[15px] text-white/55 transition hover:border-[#ff7697] hover:text-[#ff9db4]" onClick={() => removeGenre(label)} type="button">←</button>
-                    </div>
-                  ))}
-                </div>
-              </section>
-            </div>
-
-            <div className="mt-4 flex items-center justify-between gap-3 border-t border-white/[0.08] pt-4">
-              <p className="text-[11px] text-white/45">เลือกแล้ว {draftGenres.length}/10 หมวด</p>
-              <div className="flex gap-2">
-                <button className="rounded-[7px] border border-white/10 px-3 py-2 text-[11px] text-white/60 transition hover:border-white/25 hover:text-white" onClick={() => setIsGenreMenuOpen(false)} type="button">ยกเลิก</button>
-                <button className="rounded-[7px] bg-[#1be27e] px-4 py-2 text-[11px] font-semibold text-[#07100b] transition hover:bg-[#62f5a7] disabled:cursor-not-allowed disabled:opacity-40" disabled={draftGenres.length === 0 && !favoritesLabel} onClick={applyGenres} type="button">ใช้หมวดที่เลือก</button>
+                </ul>
               </div>
-            </div>
+            )}
+
+            <footer className={isAgeVerificationOpen ? "flex shrink-0 justify-center px-ds-4 pb-ds-2" : "flex shrink-0 flex-wrap items-center justify-between gap-ds-2 border-t border-arn-border px-ds-4 py-ds-3 md:px-ds-5"}>
+              {isAgeVerificationOpen ? (
+                <button className="ds-focus min-h-11 rounded-ds-sm px-ds-3 text-ds-body-sm text-arn-muted hover:text-arn-text" onClick={() => setIsAgeVerificationOpen(false)} type="button">ไว้ภายหลัง</button>
+              ) : (
+                <>
+                  <p aria-live="polite" className="text-ds-body-sm text-arn-muted">เลือกแล้ว {draftGenres.length}/{maxSelectedGenres} หมวด</p>
+                  <div className="ml-auto flex gap-ds-2">
+                    <button className="ds-button-secondary min-h-11 px-ds-3" onClick={() => setIsGenreMenuOpen(false)} type="button">ยกเลิก</button>
+                    <button className="ds-button-primary min-h-11 px-ds-3 disabled:cursor-not-allowed disabled:opacity-50" disabled={!canApply} onClick={applyGenres} type="button">ใช้หมวดที่เลือก</button>
+                  </div>
+                </>
+              )}
+            </footer>
           </div>
         </div>,
         document.body,

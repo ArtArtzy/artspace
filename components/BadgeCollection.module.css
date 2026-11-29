@@ -55,7 +55,7 @@
 .badgeCard progress::-webkit-progress-bar { background: var(--arn-color-border-strong); }
 .badgeCard progress::-webkit-progress-value { border-radius: 999px; background: var(--arn-color-accent); }
 .badgeCard progress::-moz-progress-bar { border-radius: 999px; background: var(--arn-color-accent); }
-.detailPanel { position: sticky; top: 98px; min-height: 620px; padding: 18px 20px 16px; border-color: var(--arn-color-border-strong); border-radius: 12px; background: radial-gradient(ellipse at 50% 18%, color-mix(in srgb, var(--arn-status-warning) 8%, transparent), transparent 45%), var(--arn-color-surface); }
+.detailPanel { position: sticky; top: 16px; min-height: 620px; padding: 18px 20px 16px; border-color: var(--arn-color-border-strong); border-radius: 12px; background: radial-gradient(ellipse at 50% 18%, color-mix(in srgb, var(--arn-status-warning) 8%, transparent), transparent 45%), var(--arn-color-surface); }
 .detailArt { position: relative; display: grid; width: 176px; height: 176px; margin: 4px auto 8px; place-items: center; border: 4px solid currentColor; border-radius: 50%; background: radial-gradient(circle at 32% 22%, color-mix(in srgb, currentColor 22%, transparent), var(--arn-color-surface-raised)); box-shadow: 0 0 38px color-mix(in srgb, currentColor 25%, transparent); color: var(--arn-status-warning); font-size: 60px; }
 .detailArt img { width: 100%; height: 100%; object-fit: contain; }
 .detailArt:has(img) { border-color: transparent; background: transparent; box-shadow: none; }
@@ -79,23 +79,12 @@
 .emptyDetail > svg { font-size: 40px; color: var(--arn-color-accent); }
 .emptyDetail h2 { color: var(--arn-color-text-primary); font-size: 18px; }
 .emptyDetail p { font-size: 13px; }
-.page :global(header) { z-index: 50; }
 .page :global(footer) { margin-top: 0; }
 :global(body):has(.page)::before { display: none; }
 @media (max-width: 1100px) {
-  .page { padding-top: 136px; }
-  .page :global(header) > div { height: auto; min-height: 82px; flex-wrap: wrap; gap: 8px 16px; padding: 12px 16px 0; }
-  .page :global(header) > div > a { margin-left: 0; }
-  .page :global(header) > div > a img { width: 180px; }
-  .page :global(header) nav { order: 3; width: 100%; height: 44px; overflow-x: auto; scrollbar-width: none; }
-  .page :global(header) nav::-webkit-scrollbar { display: none; }
-  .page :global(header) nav a { height: 40px; min-width: 80px; font-size: 13px; }
   .page :global(footer) > div { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 24px 16px; }
 }
 @media (max-width: 800px) {
-  .page :global(header) form { display: none; }
-  .page :global(header) > div > div { gap: 12px; }
-  .page :global(header) > div > a img { width: 140px; }
   .page :global(footer) > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .page :global(footer) > div > div:first-child, .page :global(footer) > div > div:last-child { grid-column: 1 / -1; }
 }

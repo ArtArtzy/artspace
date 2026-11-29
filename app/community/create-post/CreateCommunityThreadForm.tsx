@@ -5,23 +5,19 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import { communityThreadsByRoom } from "@/components/CommunityFeed";
 import CommunityImageAttachment from "@/components/CommunityImageAttachment";
+import CommunityPostingIdentity from "@/components/CommunityPostingIdentity";
 import CommunitySpoilerButton from "@/components/CommunitySpoilerButton";
 import useHomeAuth, { getStoredAuthState } from "@/components/useHomeAuth";
+import usePostingIdentity from "@/components/usePostingIdentity";
 import { communityCreateHref, communityRooms, type CommunityRoom } from "@/data/communityRooms";
 import { communityTagKey, normalizeCommunityTag, rankCommunityTags } from "@/data/communityTags";
 import { saveLocalCommunityThread, useLocalCommunityThreads } from "@/data/localCommunityThreads";
-
-function readImage(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(reader.error);
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(file);
-  });
-}
+import type { PostingIdentity } from "@/data/reader-profile";
+import { readCommunityImage } from "@/data/communityAttachments";
 
 export default function CreateCommunityThreadForm({ initialRoom }: { initialRoom: CommunityRoom }) {
   const isLoggedIn = useHomeAuth();
+  const { identity, profiles } = usePostingIdentity();
   const router = useRouter();
   const localPosts = useLocalCommunityThreads();
   const [room, setRoom] = useState(initialRoom);
@@ -29,7 +25,7 @@ export default function CreateCommunityThreadForm({ initialRoom }: { initialRoom
   const [tagInput, setTagInput] = useState("");
   const [image, setImage] = useState<File | null>(null);
   const [error, setError] = useState("");
-  const [saving, setSaving] = useState(false);
+  const [savingAs, setSavingAs] = useState<PostingIdentity | null>(null);
   const bodyInput = useRef<HTMLTextAreaElement>(null);
   const suggestions = rankCommunityTags([...communityThreadsByRoom[room], ...(localPosts ?? []).filter((post) => room === post.room)])
     .filter(({ label }) => communityTagKey(label).includes(communityTagKey(tagInput)))
@@ -52,7 +48,7 @@ export default function CreateCommunityThreadForm({ initialRoom }: { initialRoom
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!isLoggedIn || saving) return;
+    if (!isLoggedIn || savingAs) return;
     const form = new FormData(event.currentTarget);
     const title = String(form.get("title") ?? "").trim();
     const body = String(form.get("body") ?? "").trim();
@@ -65,10 +61,10 @@ export default function CreateCommunityThreadForm({ initialRoom }: { initialRoom
       return;
     }
 
-    setSaving(true);
+    setSavingAs(identity);
     setError("");
     try {
-      const attachment = image ? await readImage(image) : undefined;
+      const attachment = image ? await readCommunityImage(image) : undefined;
       if (getStoredAuthState() !== true) return;
       const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
       const slug = `local-${id}`;
@@ -80,8 +76,9 @@ export default function CreateCommunityThreadForm({ initialRoom }: { initialRoom
         tags: postTags,
         updatedAt: Date.now(),
         age: "เมื่อสักครู่",
-        user: "คุณ",
-        avatar: "/images/profile-arn.webp",
+        user: identity.name,
+        avatar: identity.avatar,
+        authorRole: identity.role,
         badge: communityRooms[room].label,
         badgeClass: "border border-arn-accent/35 bg-arn-surface text-arn-accent-soft",
         likes: "0",
@@ -93,7 +90,7 @@ export default function CreateCommunityThreadForm({ initialRoom }: { initialRoom
     } catch {
       setError("บันทึกกระทู้ในเบราว์เซอร์ไม่สำเร็จ ลองลดขนาดรูปภาพแล้วบันทึกอีกครั้ง");
     } finally {
-      setSaving(false);
+      setSavingAs(null);
     }
   }
 
@@ -109,6 +106,7 @@ export default function CreateCommunityThreadForm({ initialRoom }: { initialRoom
 
   return (
     <form className="space-y-ds-4" onSubmit={submit}>
+      <CommunityPostingIdentity disabled={Boolean(savingAs)} identity={savingAs ?? identity} label="ตั้งกระทู้ในชื่อ" profiles={profiles} />
       <div className="space-y-ds-2">
         <label className="block text-ds-body-sm font-medium" htmlFor="community-thread-room">ห้อง</label>
         <select className="ds-input block w-full px-ds-3 py-ds-2 text-ds-body" value={room} onChange={(event) => setRoom(event.target.value as CommunityRoom)} id="community-thread-room" name="room">
@@ -124,7 +122,7 @@ export default function CreateCommunityThreadForm({ initialRoom }: { initialRoom
         <textarea className="ds-input block w-full resize-y px-ds-3 py-ds-2 text-ds-body" id="community-thread-body" maxLength={4000} name="body" ref={bodyInput} required rows={6} />
         <CommunitySpoilerButton field={bodyInput} />
       </div>
-      <fieldset className="space-y-ds-2">
+      <fieldset className="min-w-0 space-y-ds-2">
         <legend className="text-ds-body-sm font-medium">แท็ก</legend>
         {tags.length > 0 && (
           <div aria-label="แท็กที่เลือก" className="flex flex-wrap gap-ds-2" role="group">
@@ -174,7 +172,7 @@ export default function CreateCommunityThreadForm({ initialRoom }: { initialRoom
       <CommunityImageAttachment id="community-thread-image" image={image} onChange={(file) => { setImage(file); setError(""); }} />
       {error && <p className="text-ds-body-sm text-arn-muted" role="alert">{error}</p>}
       <div className="flex flex-wrap items-center gap-ds-3">
-        <button className="ds-button-primary min-h-11 px-ds-5 disabled:opacity-50" disabled={saving} type="submit">{saving ? "กำลังบันทึก…" : "ตั้งกระทู้"}</button>
+        <button className="ds-button-primary min-h-11 px-ds-5 disabled:opacity-50" disabled={Boolean(savingAs)} type="submit">{savingAs ? "กำลังบันทึก…" : "ตั้งกระทู้"}</button>
         <p className="text-ds-meta text-arn-muted">กระทู้และรูปจะบันทึกในเบราว์เซอร์นี้</p>
       </div>
     </form>

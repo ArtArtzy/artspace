@@ -1,22 +1,25 @@
 "use client";
 
+import { faShieldHalved } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import CommunityEvents from "@/components/CommunityEvents";
 import CommunityEventsSidebar from "@/components/CommunityEventsSidebar";
-import CommunityFeed, { communityThreadsByRoom } from "@/components/CommunityFeed";
-import CommunitySidebar from "@/components/CommunitySidebar";
+import CommunityFeed from "@/components/CommunityFeed";
+import CommunityMyEvents from "@/components/CommunityMyEvents";
+import CommunitySidebar, { CommunityPopularTags } from "@/components/CommunitySidebar";
 import Footer from "@/components/Footer";
 import PageTitleBar from "@/components/PageTitleBar";
 import TopMenu from "@/components/TopMenu";
-import DesktopOnlyNotice from "@/components/DesktopOnlyNotice";
 import UnbuiltPageGuard from "@/components/UnbuiltPageGuard";
+import useCommunityRoomThreads from "@/components/useCommunityRoomThreads";
 import useHomeAuth from "@/components/useHomeAuth";
-import { communityCreateHref, communityRooms, communitySectionHref } from "@/data/communityRooms";
-import { normalizeCommunityTag } from "@/data/communityTags";
-import { useLocalCommunityThreads } from "@/data/localCommunityThreads";
+import { communityEventsHref, myCommunityEventsHref, myCommunityEventsTabId } from "@/data/communityEvents";
+import { communityCreateHref, communityRooms, communityRulesHref } from "@/data/communityRooms";
+import { communityRoomHref, communitySearchMaxLength, normalizeCommunitySearch, normalizeCommunityTag } from "@/data/communityTags";
 
 function BookIcon() {
   return (
@@ -69,13 +72,19 @@ const communityLinks = [
   { id: "events", label: "กิจกรรม", icon: CalendarIcon },
 ] as const;
 
+const eventTabs = [
+  { href: communityEventsHref, label: "สำรวจกิจกรรม" },
+  { href: myCommunityEventsHref, label: "กิจกรรมของฉัน", id: myCommunityEventsTabId },
+];
+
 function CommunityPageContent() {
   const searchParams = useSearchParams();
   const requestedSection = searchParams.get("section");
   const isLoggedIn = useHomeAuth();
-  const localThreads = useLocalCommunityThreads();
   const activeSection = communityLinks.find(({ id }) => id === requestedSection)?.id
     ?? (requestedSection === "writers" ? "novel" : "general");
+  const showMyEvents = activeSection === "events" && searchParams.get("eventTab") === "mine";
+  const threads = useCommunityRoomThreads(activeSection === "events" ? undefined : activeSection);
   const createHref = activeSection === "events" ? null : communityCreateHref(activeSection);
   const createAction = createHref && (
     <Link
@@ -86,18 +95,15 @@ function CommunityPageContent() {
     </Link>
   );
   const tag = normalizeCommunityTag(searchParams.get("tag") ?? "");
+  const search = normalizeCommunitySearch((searchParams.get("q") ?? "").slice(0, communitySearchMaxLength));
   const requestedPage = Number(searchParams.get("page"));
   const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
-  const threads = activeSection === "events" ? [] : [
-    ...(localThreads ?? []).filter(({ room }) => room === activeSection),
-    ...communityThreadsByRoom[activeSection],
-  ];
 
   return (
     <UnbuiltPageGuard>
       <section
         aria-labelledby="community-hero-title"
-        className={`relative mx-auto aspect-[10/11] overflow-hidden bg-arn-surface md:aspect-[2/1] xl:aspect-[3/1] ${isLoggedIn ? "max-w-[1400px]" : "max-w-screen-2xl"}`}
+        className={`relative mx-auto aspect-[4/3] overflow-hidden bg-arn-surface sm:aspect-[2/1] xl:aspect-[3/1] ${isLoggedIn ? "max-w-[1400px]" : "max-w-screen-2xl"}`}
         data-community-hero
       >
         <Image
@@ -119,41 +125,69 @@ function CommunityPageContent() {
         </div>
       </section>
 
-      <PageTitleBar variant="community" />
-
-      <div className="sticky top-[142px] z-40 bg-arn-canvas shadow-[0_8px_20px_rgba(0,0,0,.24)]">
-        <nav id="community-content" aria-label="เมนูชุมชน" className="mx-auto max-w-[1400px] border-t border-arn-border bg-arn-canvas px-2 pb-[18px] pt-1">
-          <div className="grid grid-cols-2 gap-ds-2 md:grid-cols-5 md:gap-ds-3">
+      <div className="ds-page-banner-shell bg-arn-canvas shadow-ds-floating">
+        <PageTitleBar sticky={false} variant="community" />
+        <nav id="community-content" aria-label="เมนูชุมชน" className="border-t border-arn-border">
+          <div className="mx-auto grid max-w-[1400px] grid-cols-5 gap-ds-1 px-ds-2 py-ds-2 md:gap-ds-3 md:px-ds-4">
             {communityLinks.map(({ id, label, icon: Icon }) => (
               <Link
                 key={id}
-                href={communitySectionHref(id)}
-                scroll={false}
+                href={id === "events" ? `${communityEventsHref}#community-room-content` : communityRoomHref(id)}
+                aria-label={label}
                 aria-current={activeSection === id ? "page" : undefined}
-                className={`flex h-[58px] min-w-0 items-center justify-center gap-ds-2 rounded-ds-md border px-ds-2 py-ds-2 text-ds-body-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-arn-accent ${
+                className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-ds-1 rounded-ds-md border px-ds-1 text-center text-ds-meta transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-arn-accent md:flex-row md:gap-ds-2 md:px-ds-2 md:text-ds-body-sm ${
                   activeSection === id
                     ? "border-section-community bg-arn-raised text-section-community shadow-ds-glow"
                     : "border-arn-border bg-arn-surface-soft text-arn-muted hover:border-arn-border-strong hover:text-arn-text"
                 }`}
               >
                 <Icon />
-                <span>{label}</span>
+                <span className="md:hidden">{label.replace(/^ห้อง/, "")}</span>
+                <span className="hidden md:inline">{label}</span>
               </Link>
             ))}
           </div>
         </nav>
       </div>
 
-      <section className="mx-auto grid max-w-[1400px] scroll-mt-[220px] gap-4 px-2 pb-12 pt-6 lg:grid-cols-[minmax(0,1fr)_330px] lg:gap-5" data-community-thread-room={activeSection === "events" ? undefined : activeSection} id="community-room-content">
+      <section className={`mx-auto grid max-w-[1400px] scroll-mt-[236px] gap-ds-4 px-ds-3 pb-ds-12 pt-ds-6 md:px-ds-4 xl:gap-ds-5 ${showMyEvents ? "" : "xl:grid-cols-[minmax(0,1fr)_330px]"}`} data-community-thread-room={activeSection === "events" ? undefined : activeSection} id="community-room-content">
+        {activeSection === "events" && (
+          <nav aria-label="แท็บกิจกรรม" className={`flex flex-wrap gap-ds-2 ${showMyEvents ? "" : "xl:col-span-2"}`}>
+            {eventTabs.map(({ href, label, id }) => {
+              const isActive = href === (showMyEvents ? myCommunityEventsHref : communityEventsHref);
+              return (
+                <Link aria-current={isActive ? "page" : undefined} className={`ds-focus inline-flex min-h-11 scroll-mt-[236px] items-center rounded-ds-md border px-ds-4 text-ds-body font-medium transition-colors ${isActive ? "border-section-community bg-arn-raised text-section-community" : "border-arn-border bg-arn-surface text-arn-muted hover:border-arn-border-strong hover:text-arn-text"}`} href={href} id={id} key={href} scroll={false}>
+                  {label}
+                </Link>
+              );
+            })}
+          </nav>
+        )}
         <div className="ds-community-content min-w-0">
-          {activeSection === "events" ? <CommunityEvents /> : (
-            <CommunityFeed headerAction={createAction} page={page} posts={threads} room={activeSection} tag={tag} />
+          {showMyEvents ? <CommunityMyEvents isLoggedIn={isLoggedIn} /> : activeSection === "events" ? <CommunityEvents /> : (
+            <CommunityFeed
+              beforeThreads={<CommunityPopularTags className="xl:hidden" posts={threads} room={activeSection} search={search} tag={tag} />}
+              headerAction={(
+                <div className="flex flex-wrap items-center gap-ds-2">
+                  {createAction}
+                  <Link className="ds-button-secondary min-h-11 gap-ds-2 px-ds-4 xl:hidden" href={communityRulesHref(activeSection)}>
+                    <FontAwesomeIcon aria-hidden="true" className="h-4 w-4 text-section-community" icon={faShieldHalved} />
+                    กติกาชุมชน
+                  </Link>
+                </div>
+              )}
+              page={page}
+              posts={threads}
+              room={activeSection}
+              search={search}
+              tag={tag}
+            />
           )}
         </div>
-        {activeSection === "events" ? <CommunityEventsSidebar /> : <CommunitySidebar posts={threads} room={activeSection} tag={tag} />}
+        {activeSection === "events" ? !showMyEvents && <CommunityEventsSidebar /> : <CommunitySidebar posts={threads} room={activeSection} search={search} tag={tag} />}
       </section>
 
-      <Footer />
+      <Footer responsive />
     </UnbuiltPageGuard>
   );
 }
@@ -161,7 +195,6 @@ function CommunityPageContent() {
 export default function CommunityPage() {
   return (
     <main className="ds-page-shell min-h-screen pt-[82px]">
-      <DesktopOnlyNotice />
       <TopMenu fixed initialLoggedIn={false} />
       <Suspense fallback={<div aria-busy="true" />}>
         <CommunityPageContent />

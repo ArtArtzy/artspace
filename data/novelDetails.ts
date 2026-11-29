@@ -4,9 +4,16 @@ import {
   type CategoryBook,
 } from "@/data/categoryBooks";
 import { discoverySections } from "@/data/discoverySections";
+import additionalCatalogBooks from "@/data/additionalCatalogBooks.json";
+import type { BookRating } from "@/data/bookRatings";
 import { getStoryChatSample } from "@/data/storyChatSamples";
+import { storyIntroductions } from "@/data/storyIntroductions";
 import { resolveStoryStatus } from "@/data/storyStatus";
-import { recommendedWriters } from "@/components/writerData";
+import { normalizeSecondaryCategories } from "@/data/storyCategories";
+import { getCatalogBookKey, getCatalogBookMode, getCatalogBookTitle, getPreviewStoryCover, withStoryCover } from "@/data/storyCovers";
+import { isAgeRestrictedGenre } from "@/data/reader-preferences";
+import { getWriterAccount, withCatalogPenName } from "@/data/writerAccounts";
+import { getWriterProfile, writerSlug } from "@/components/writerData";
 import type { ReadModeId } from "@/components/ReadSubMenu";
 
 const extraNovels: CategoryBook[] = [
@@ -30,26 +37,30 @@ const extraNovels: CategoryBook[] = [
   },
 ];
 
-const catalog = [
+const catalogEntries = [
   ...discoverySections.flatMap((section) => section.books),
-  ...extraNovels,
+  ...extraNovels.map((book) => withStoryCover(withCatalogPenName(book))),
   ...Object.values(categoryBooks).flat(),
+  ...(additionalCatalogBooks as CategoryBook[]),
 ];
+const addedBookKeys = new Set(additionalCatalogBooks.map(getCatalogBookKey));
 
-function displayTitle(book: CategoryBook) {
-  return book.title
-    .replace(new RegExp(`^${book.category} · `), "")
-    .replace(new RegExp(`^แฟนฟิค${book.category}: `), "")
-    .replace(new RegExp(`^การ์ตูน${book.category}: `), "")
-    .replace(/\s·\s(?:บทพิเศษ|ฤดูใหม่|ความทรงจำอีกด้าน|หลังวันนั้น)$/, "");
+export function isAdditionalCatalogBook(book: Pick<CategoryBook, "title" | "category">) {
+  return addedBookKeys.has(getCatalogBookKey(book));
 }
 
-export function getCatalogBookMode(book: Pick<CategoryBook, "title">): ReadModeId {
-  if (book.title.startsWith("การ์ตูน")) return "cartoon" as const;
-  if (book.title.startsWith("แฟนฟิค") || /\([^()]+\)\s*$/.test(book.title))
-    return "fanfic" as const;
-  return "novel" as const;
+function resolveCatalogRating(book: Pick<CategoryBook, "category" | "bookRating">): BookRating {
+  return isAgeRestrictedGenre(book.category) ? "NC-17" : book.bookRating ?? "PG-15";
 }
+
+const booksByKey = new Map<string, CategoryBook & { bookRating: BookRating }>();
+for (const book of catalogEntries) {
+  const key = getCatalogBookKey(book);
+  if (!booksByKey.has(key)) booksByKey.set(key, { ...book, bookRating: resolveCatalogRating(book) });
+}
+const catalog = [...booksByKey.values()];
+
+export { getCatalogBookMode, getCatalogBookTitle };
 
 export function getCatalogBooksByMode(mode: ReadModeId) {
   return catalog.filter((book) => getCatalogBookMode(book) === mode);
@@ -97,19 +108,38 @@ const chapterNames = [
   "ความจริงที่ถูกซ่อนไว้",
 ];
 
+export function getCatalogBookSummary(book: CategoryBook) {
+  const status = resolveStoryStatus(book);
+  return {
+    status,
+    hasLockedEpisodes: status === "ongoing",
+    synopsis: book.synopsis ?? genreSynopses[book.category] ??
+      "ชีวิตธรรมดาของคนสองคนเปลี่ยนไป เมื่อจดหมายฉบับหนึ่งพาพวกเขากลับไปพบความฝันที่เคยทิ้งไว้ ระหว่างทางมีทั้งมิตรภาพ ความลับ และทางเลือกที่ไม่อาจย้อนกลับ เรื่องราวของการค้นหาตัวเองและการเริ่มต้นใหม่ แม้จะยังไม่รู้ว่าวันพรุ่งนี้จะเป็นอย่างไร",
+    tags: [book.category, "การเดินทาง", "มิตรภาพ", "เติบโต", "ความทรงจำ"],
+  };
+}
+
 export function findCatalogBook(
   requestedTitle: string,
   requestedMode?: ReadModeId,
 ) {
   const title = requestedTitle.trim().slice(0, 160);
-  return catalog.find(
+  const exact = catalogEntries.find(
+    (book) => (!requestedMode || getCatalogBookMode(book) === requestedMode) && book.title === title,
+  );
+  if (exact) return booksByKey.get(getCatalogBookKey(exact));
+
+  const legacyCategory = title.split(" · ", 1)[0];
+  const displayTitle = getCatalogBookTitle({ title, category: Object.hasOwn(categoryBooks, legacyCategory) ? legacyCategory : "" });
+  const byDisplayTitle = catalog.find(
     (book) =>
-      (book.title === title ||
-        displayTitle(book) === title ||
-        (requestedMode === "fanfic" &&
-          `${displayTitle(book)} (${fanficFandomByCategory[book.category] ?? "Original Universe"})` ===
-            title)) &&
-      (!requestedMode || getCatalogBookMode(book) === requestedMode),
+      (!requestedMode || getCatalogBookMode(book) === requestedMode) &&
+      getCatalogBookTitle(book) === displayTitle,
+  );
+  if (byDisplayTitle || requestedMode !== "fanfic") return byDisplayTitle;
+  return catalog.find((book) =>
+    getCatalogBookMode(book) === "fanfic" &&
+    `${getCatalogBookTitle(book)} (${fanficFandomByCategory[book.category] ?? "Original Universe"})` === title,
   );
 }
 
@@ -119,32 +149,27 @@ export function getCatalogBookOrFallback(requestedTitle: string, requestedMode?:
     ...discoverySections[0].books[1],
     title,
     author: "AkiStudio",
+    image: getPreviewStoryCover(title) ?? discoverySections[0].books[1].image,
+    bookRating: undefined,
+    secondaryCategories: undefined,
   };
 }
 
 export function getNovelDetails(requestedTitle: string, requestedMode?: ReadModeId) {
   const book = getCatalogBookOrFallback(requestedTitle, requestedMode);
   const mode = requestedMode ?? getCatalogBookMode(book);
-  const writer = recommendedWriters.find(
-    (item) => item.name.toLowerCase() === book.author.toLowerCase(),
-  );
+  const authorSlug = writerSlug(book.author);
+  const writer = getWriterProfile(authorSlug);
+  const writerAccount = getWriterAccount(authorSlug);
   const count = Math.max(1, Number.parseInt(book.episodes, 10) || 26);
-  const status = resolveStoryStatus(book);
+  const summary = getCatalogBookSummary(book);
   const chatSample = book.format === "chat" ? getStoryChatSample(book.title) : undefined;
-  const sameGenre = catalog.filter(
-    (item) =>
-      item.category === book.category &&
-      item.title !== book.title &&
-      getCatalogBookMode(item) === mode,
-  );
-  const relatedBooks = Array.from(
-    new Map(
-      sameGenre.map((item) => [
-        displayTitle(item),
-        { ...item, title: displayTitle(item) },
-      ]),
-    ).values(),
-  ).slice(0, 8);
+  const storyTitle = getCatalogBookTitle(book);
+  const otherBooks = catalog.filter((item) => getCatalogBookMode(item) === mode && getCatalogBookTitle(item) !== storyTitle);
+  const sameGenre = otherBooks.filter((item) => item.category === book.category);
+  const relatedBooks = (sameGenre.length ? sameGenre : otherBooks.filter((item) => !isAgeRestrictedGenre(item.category)))
+    .slice(0, 8)
+    .map((item) => ({ ...item, title: getCatalogBookTitle(item) }));
   const date = new Date(Date.UTC(2026, 9, 2));
   const episodes = Array.from({ length: count }, (_, index) => {
     const number = count - index;
@@ -154,7 +179,7 @@ export function getNovelDetails(requestedTitle: string, requestedMode?: ReadMode
       title: chatChapter?.title ?? chapterNames[(number - 1) % chapterNames.length],
       chat: chatSample && chatChapter ? { ...chatChapter, participants: chatSample.participants } : undefined,
       date: date.toISOString().slice(0, 10),
-      locked: status === "ongoing" && number === count,
+      locked: summary.hasLockedEpisodes && number === count,
       isNew: index === 0,
     };
     date.setUTCDate(date.getUTCDate() - (date.getUTCDay() === 5 ? 3 : 4));
@@ -163,40 +188,21 @@ export function getNovelDetails(requestedTitle: string, requestedMode?: ReadMode
 
   return {
     ...book,
-    title: displayTitle(book),
+    secondaryCategories: normalizeSecondaryCategories(book.category, book.secondaryCategories),
+    title: storyTitle,
     catalogTitle: book.title,
     mode,
     storageTitle: requestedTitle,
     subtitle: requestedTitle.trim().slice(0, 160) === "Sky of Tomorrow" ? "ท้องฟ้าแห่งวันพรุ่งนี้" : "",
-    status,
-    rating: "4.8",
-    reviewCount: 326,
-    ageRating: /ผู้ใหญ่|เรท/.test(book.category) ? "18+" : "15+",
-    synopsis:
-      genreSynopses[book.category] ??
-      "ชีวิตธรรมดาของคนสองคนเปลี่ยนไป เมื่อจดหมายฉบับหนึ่งพาพวกเขากลับไปพบความฝันที่เคยทิ้งไว้ ระหว่างทางมีทั้งมิตรภาพ ความลับ และทางเลือกที่ไม่อาจย้อนกลับ เรื่องราวของการค้นหาตัวเองและการเริ่มต้นใหม่ แม้จะยังไม่รู้ว่าวันพรุ่งนี้จะเป็นอย่างไร",
-    authorAvatar: writer?.image ?? "/images/profile-arn.webp",
-    authorSlug: writer?.slug ?? book.author.toLowerCase().replace(/\s+/g, "-"),
-    authorBio:
-      writer?.bio ??
-      "เขียนเรื่องราวเล็ก ๆ ที่อยากให้คุณพกติดหัวใจไปด้วย ขอบคุณที่เดินทางมาด้วยกันนะครับ",
-    authorFollowers: writer?.followers ?? "8.1K",
-    authorWorks: writer?.works ?? "11",
-    tags: [book.category, "การเดินทาง", "มิตรภาพ", "เติบโต", "ความทรงจำ"],
+    status: summary.status,
+    bookRating: resolveCatalogRating(book),
+    synopsis: summary.synopsis,
+    introduction: storyIntroductions.get(`${mode}:${storyTitle}`),
+    authorAvatar: writer?.image ?? writerAccount?.image ?? "/images/profile-arn.webp",
+    authorSlug: writer?.slug ?? authorSlug,
+    tags: summary.tags,
     episodes,
     relatedBooks,
-    authorBooks: Array.from(
-      new Map(
-        catalog
-          .filter(
-            (item) => item.author === book.author && item.title !== book.title,
-          )
-          .map((item) => [
-            displayTitle(item),
-            { ...item, title: displayTitle(item) },
-          ]),
-      ).values(),
-    ).slice(0, 8),
     continueEpisode: chatSample ? 1 : Math.min(12, count),
   };
 }

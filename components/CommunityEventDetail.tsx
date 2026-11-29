@@ -1,14 +1,15 @@
-import { faArrowLeft, faCalendarDays, faChevronDown, faLocationDot, faUsers } from "@fortawesome/free-solid-svg-icons";
+import { faCalendarDays, faChevronDown, faLocationDot, faUsers } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Image from "next/image";
-import Link from "next/link";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
+import CompactPageHeader from "@/components/CompactPageHeader";
+import CommunityEventHeader from "@/components/CommunityEventHeader";
 import CommunityEventJoinAction from "@/components/CommunityEventJoinAction";
 import CommunityEventStatusBadge from "@/components/CommunityEventStatusBadge";
-import TopMenu from "@/components/TopMenu";
 import type { CommunityEventDetails } from "@/data/communityEventDetails";
 import {
   canJoinCommunityEvent,
+  communityEventResultsId,
   communityEventsHref,
   eventNumber,
   formatCommunityEventDate,
@@ -32,16 +33,19 @@ function EventFact({ label, children }: { label: string; children: ReactNode }) 
 export default function CommunityEventDetail({ event, details }: { event: CommunityEvent; details: CommunityEventDetails }) {
   const status = getCommunityEventStatus(event);
   const isPast = status === "ended";
+  const backHref = isPast ? pastCommunityEventsHref : communityEventsHref;
   const { agenda, questions } = details;
+  const competitionResults = isPast && event.competition
+    ? details.results ?? { title: "ผลการประกวด", text: "ยังไม่มีประกาศผลการประกวด" }
+    : undefined;
+  const sections: CommunityEventDetails["sections"] = competitionResults ? [competitionResults, ...details.sections] : details.sections;
 
   return (
-    <div className="ds-page-shell min-h-screen pt-[82px]">
-      <TopMenu fixed initialLoggedIn={false} showMobileMenu />
+    <div className="ds-page-shell min-h-screen">
+      <Suspense fallback={<CompactPageHeader backHref={backHref} backLabel="กลับไปหน้าก่อนหน้า" brandHref="/" browserBack context="กิจกรรมชุมชน" title={event.title} sticky />}>
+        <CommunityEventHeader backHref={backHref} slug={event.slug} title={event.title} />
+      </Suspense>
       <main className="mx-auto max-w-[1400px] px-ds-4 pb-ds-12 pt-ds-4 text-sm md:px-ds-6">
-        <Link href={isPast ? pastCommunityEventsHref : communityEventsHref} className="mb-ds-4 inline-flex min-h-11 items-center gap-ds-2 font-medium text-arn-accent hover:underline">
-          <FontAwesomeIcon icon={faArrowLeft} className="size-3.5 shrink-0" /> {isPast ? "กลับไปที่กิจกรรมที่ผ่านมา" : "กลับไปที่กิจกรรมชุมชน"}
-        </Link>
-
         <header className="ds-card mb-ds-5 grid overflow-hidden md:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
           <div className="relative aspect-[2/1] md:order-2 md:aspect-auto md:min-h-64">
             <Image src={event.image} alt="" fill sizes="(min-width: 1400px) 576px, (min-width: 768px) 44vw, 100vw" className="object-cover" preload />
@@ -65,7 +69,7 @@ export default function CommunityEventDetail({ event, details }: { event: Commun
         </header>
 
         <div className="grid items-start gap-ds-5 xl:grid-cols-[minmax(0,1fr)_330px]">
-          <aside aria-labelledby="event-facts-heading" className="ds-card space-y-ds-4 p-ds-5 xl:sticky xl:top-[102px] xl:col-start-2 xl:row-start-1">
+          <aside aria-labelledby="event-facts-heading" className="ds-card space-y-ds-4 p-ds-5 xl:sticky xl:top-[86px] xl:col-start-2 xl:row-start-1">
             <h2 id="event-facts-heading" className="text-ds-h3">{isPast ? "ข้อมูลกิจกรรม" : "ข้อมูลการเข้าร่วม"}</h2>
             <dl className="grid gap-ds-4 sm:grid-cols-2 xl:grid-cols-1">
               <EventFact label="ผู้จัดกิจกรรม">{details.organizer}</EventFact>
@@ -83,13 +87,13 @@ export default function CommunityEventDetail({ event, details }: { event: Commun
           </aside>
 
           <article aria-label="รายละเอียดกิจกรรม" className="min-w-0 space-y-ds-4 xl:col-start-1 xl:row-start-1">
-            <section className={contentCard}>
+            <section className={isPast && !event.competition ? `${contentCard} scroll-mt-24` : contentCard} id={isPast && !event.competition ? communityEventResultsId : undefined}>
               <h2 className="text-ds-h3">{isPast ? "สรุปกิจกรรม" : "เกี่ยวกับกิจกรรม"}</h2>
               <p className="text-ds-body text-arn-muted">{details.overview}</p>
             </section>
 
-            {details.sections.map(section => (
-              <section key={section.title} className={contentCard}>
+            {sections.map(section => (
+              <section className={section === competitionResults ? `${contentCard} scroll-mt-24` : contentCard} id={section === competitionResults ? communityEventResultsId : undefined} key={section.title}>
                 <h2 className="text-ds-h3">{section.title}</h2>
                 {section.text && <p className="text-ds-body text-arn-muted">{section.text}</p>}
                 {section.points && (

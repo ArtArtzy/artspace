@@ -21,6 +21,7 @@ export type CommunityEvent = {
   startsOn: string;
   endsOn: string;
   registration?: { opensOn: string; closesOn: string };
+  competition?: true;
   featured?: boolean;
   time?: string;
   place?: string;
@@ -87,6 +88,7 @@ const eventCatalog = [
   {
     slug: "december-short-story-window",
     title: "ประกวดเรื่องสั้น «แสงหลังหน้าต่าง»",
+    competition: true,
     description: "เขียนเรื่องสั้นจากภาพหน้าต่างหนึ่งบาน ความยาว 1,000–3,000 คำ",
     type: "การเขียน",
     mode: "ออนไลน์",
@@ -162,6 +164,7 @@ const eventCatalog = [
   {
     slug: "short-story-contest",
     title: "ประกวดเรื่องสั้น «ฤดูที่ลมเปลี่ยน»",
+    competition: true,
     description: "เล่าเรื่องการเปลี่ยนแปลงผ่านสถานที่เดิมที่มองเห็นต่างไป",
     type: "การเขียน",
     mode: "ออนไลน์",
@@ -273,7 +276,12 @@ export const pastCommunityEvents = communityEvents
   .sort((a, b) => b.endsOn.localeCompare(a.endsOn));
 
 export const communityEventsHref = "/community?section=events";
+export const myCommunityEventsHref = `${communityEventsHref}&eventTab=mine`;
+export const myCommunityEventsTabId = "my-community-events-tab";
+export const myCommunityEventSource = "my-events";
+export const myCommunityEventCardPrefix = "my-event-";
 export const pastCommunityEventsHref = "/community/events/past";
+export const communityEventResultsId = "community-event-results";
 export const pastCommunityEventsPreviewHref = `${communityEventsHref}#community-past-events`;
 
 export function communityEventHref(slug: string) {
