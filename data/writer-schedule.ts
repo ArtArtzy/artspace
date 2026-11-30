@@ -64,6 +64,91 @@ export const initialSchedulePublications: Publication[] = [
     comments: index * 2, updatedAt: `2026-10-${String(index % 12 + 1).padStart(2, "0")}T18:00`,
   })),
 ];
+
+export const writerSchedulePath = "/write/schedule";
+export type ScheduleView = {
+  tab: "overview" | "published";
+  date: string;
+  project: string;
+  sort: "date" | "title";
+  pageSize: number;
+  page: number;
+};
+
+export function readScheduleView(params: Record<string, string | string[] | undefined>, defaultTab: ScheduleView["tab"] = "overview"): ScheduleView {
+  const date = typeof params.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(params.date) &&
+    params.date >= "0101-01-01" && params.date <= "9998-12-31" ? parseDay(params.date) : undefined;
+  const page = typeof params.page === "string" ? Number(params.page) : 1;
+  return {
+    tab: params.tab === "published" || params.tab === "overview" ? params.tab : defaultTab,
+    date: date && Number.isFinite(date.getTime()) && dayKey(date) === params.date ? params.date : scheduleWorkspaceToday,
+    project: scheduleProjects.find(project => project.id === params.project)?.id ?? "all",
+    sort: params.sort === "title" ? "title" : "date",
+    pageSize: params.size === "30" ? 30 : params.size === "50" ? 50 : 10,
+    page: Number.isSafeInteger(page) && page > 0 ? page : 1,
+  };
+}
+
+export function scheduleViewQuery(view: ScheduleView) {
+  const params = new URLSearchParams({ tab: view.tab });
+  if (view.project !== "all") params.set("project", view.project);
+  if (view.tab === "overview") params.set("date", view.date);
+  else {
+    if (view.sort !== "date") params.set("sort", view.sort);
+    if (view.pageSize !== 10) params.set("size", String(view.pageSize));
+    if (view.page !== 1) params.set("page", String(view.page));
+  }
+  return params.toString();
+}
+
+export function publishedScheduleHref(id: string, view: ScheduleView) {
+  return `${writerSchedulePath}/${encodeURIComponent(id)}?${scheduleViewQuery(view)}`;
+}
+
+export function scheduleReturnHref(view: ScheduleView) {
+  return `${writerSchedulePath}?${scheduleViewQuery(view)}`;
+}
+
+export function scheduleEpisodeHref(episodeHref: string, view: ScheduleView) {
+  return `${episodeHref}&${new URLSearchParams({ returnTo: scheduleReturnHref(view) })}`;
+}
+
+export function readScheduleReturnHref(returnTo: string | string[] | undefined) {
+  const prefix = `${writerSchedulePath}?`;
+  if (typeof returnTo !== "string" || !returnTo.startsWith(prefix)) return undefined;
+
+  const params = new URLSearchParams(returnTo.slice(prefix.length));
+  return scheduleReturnHref(readScheduleView(Object.fromEntries(params)));
+}
+
+export const batchScheduleStepMinutes = 15;
+
+export function planBatchSchedule(episodes: readonly Publication[], items: readonly Publication[], date: string, time: string) {
+  // The timestamps represent wall-clock times in the schedule's fixed UTC+7 timezone.
+  const start = Date.parse(`${date}T${time}:00Z`);
+  const step = batchScheduleStepMinutes * 60_000;
+  const occupied = new Map<string, Set<number>>();
+  for (const item of items) {
+    if (item.status !== "scheduled") continue;
+    const slots = occupied.get(item.project) ?? new Set<number>();
+    slots.add(Date.parse(`${item.date}T${item.time}:00Z`));
+    occupied.set(item.project, slots);
+  }
+
+  const nextByProject = new Map<string, number>();
+  const plan = [...episodes].sort((a, b) => a.chapter - b.chapter).map(item => {
+    const slots = occupied.get(item.project);
+    let slot = nextByProject.get(item.project) ?? start;
+    while (slots?.has(slot)) slot += step;
+    nextByProject.set(item.project, slot + step);
+
+    const when = new Date(slot).toISOString();
+    return { ...item, date: when.slice(0, 10), time: when.slice(11, 16), status: "scheduled" as const };
+  });
+
+  return plan.sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
+}
+
 export function parseDay(value: string) { return new Date(`${value}T12:00:00Z`); }
 export function dayKey(value: Date) { return value.toISOString().slice(0, 10); }
 export function addDays(value: string, days: number) { const date = parseDay(value); date.setUTCDate(date.getUTCDate() + days); return dayKey(date); }

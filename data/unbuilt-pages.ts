@@ -15,20 +15,6 @@ export type UnbuiltPage = {
  */
 export const unbuiltPages: readonly UnbuiltPage[] = [
   {
-    code: "NOTIFICATIONS-LIST-001",
-    name: "หน้าการแจ้งเตือนทั้งหมด",
-    url: "/notifications",
-    trigger: "กดอ่านทั้งหมดในเมนูกระดิ่ง",
-    status: "ยังไม่ได้ทำ",
-  },
-  {
-    code: "NOTIFICATION-ITEM-001",
-    name: "หน้ารายละเอียดการแจ้งเตือน",
-    url: "/notifications/:id",
-    trigger: "กดรายการ Notification ในเมนูกระดิ่ง",
-    status: "ยังไม่ได้ทำ",
-  },
-  {
     code: "READ-TAG-MANAGE-NOVEL-001",
     name: "หน้าจัดการแท็กนิยาย",
     url: "/read?tag-settings=manage",

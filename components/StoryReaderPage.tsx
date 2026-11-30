@@ -89,7 +89,11 @@ function ChatTranscript({ chat }: { chat: NonNullable<Chapter["chat"]> }) {
   );
 }
 
-export default function StoryReaderPage({ novel, episode }: { novel: NovelDetails; episode: Chapter }) {
+export default function StoryReaderPage({ novel, episode, scheduleBackHref }: {
+  novel: NovelDetails;
+  episode: Chapter;
+  scheduleBackHref?: string;
+}) {
   useEffect(() => {
     recordStoryOpen({ title: novel.catalogTitle, openedTitle: novel.storageTitle, mode: novel.mode, episode: episode.number });
   }, [novel.catalogTitle, novel.storageTitle, novel.mode, episode.number]);
@@ -107,7 +111,8 @@ export default function StoryReaderPage({ novel, episode }: { novel: NovelDetail
   const { identity } = usePostingIdentity();
   const backPath = novel.mode === "fanfic" ? "/read/fanfic" : novel.mode === "cartoon" ? "/read/cartoon" : "/read";
   const backHref = `${backPath}?title=${encodeURIComponent(novel.storageTitle)}`;
-  const chapterLink = (number: number) => `/read/episode?title=${encodeURIComponent(novel.storageTitle)}&episode=${number}&mode=${novel.mode}`;
+  const scheduleQuery = scheduleBackHref ? `&${new URLSearchParams({ returnTo: scheduleBackHref })}` : "";
+  const chapterLink = (number: number) => `/read/episode?title=${encodeURIComponent(novel.storageTitle)}&episode=${number}&mode=${novel.mode}${scheduleQuery}`;
   const previous = novel.episodes.find((item) => item.number === episode.number - 1 && !item.locked);
   const next = novel.episodes.find((item) => item.number === episode.number + 1 && !item.locked);
   const paragraphs = useMemo(() => novel.title === "Sky of Tomorrow" ? skyChapter : generalChapter, [novel.title]);
@@ -138,11 +143,17 @@ export default function StoryReaderPage({ novel, episode }: { novel: NovelDetail
     try { localStorage.setItem(`arnspace-reader:${novel.storageTitle}`, JSON.stringify(updated)); } catch { /* optional preference */ }
   };
 
+  function copyChapterLink() {
+    const url = new URL(window.location.href);
+    if (scheduleBackHref) url.searchParams.delete("returnTo");
+    navigator.clipboard?.writeText(url.href);
+  }
+
   return (
     <main className={styles.reader} data-theme={preferences.theme} style={{ "--reader-size": `${preferences.size}px` } as CSSProperties}>
       <div className={styles.backdrop} style={{ backgroundImage: `linear-gradient(90deg, var(--reader-paper) 0%, color-mix(in srgb, var(--reader-paper) 88%, transparent) 22%, color-mix(in srgb, var(--reader-paper) 90%, transparent) 78%, var(--reader-paper) 100%), linear-gradient(0deg, var(--reader-paper), transparent 55%, var(--reader-paper)), url("${novel.image}")` }} />
       <header className={styles.topbar}>
-        <Link href={backHref} className={styles.back} aria-label="กลับไปหน้ารายละเอียด"><Icon name="back" /></Link>
+        <Link href={scheduleBackHref ?? backHref} className={styles.back} aria-label={scheduleBackHref ? "กลับตารางเผยแพร่" : "กลับไปหน้ารายละเอียด"}><Icon name="back" /></Link>
         <Link href={backPath} className={styles.brand}><Image src="/images/arnspace-logo.webp" alt="ARN SPACE" width={166} height={56} priority /></Link>
         <span className={styles.mode}>{modeLabel[novel.mode]}</span>
         <Link href={backHref} className={styles.storyName}>{novel.title}</Link>
@@ -152,7 +163,7 @@ export default function StoryReaderPage({ novel, episode }: { novel: NovelDetail
           <button type="button" onClick={() => setSettingsOpen((open) => !open)} aria-expanded={settingsOpen} aria-label="ตั้งค่าการอ่าน" className={styles.toolText}>Aa</button>
           <button type="button" onClick={() => { const value = !bookmarked; setBookmarked(value); try { localStorage.setItem(`arnspace-bookmark:${novel.storageTitle}:${episode.number}`, String(value)); } catch { /* optional bookmark */ } }} aria-pressed={bookmarked} aria-label={bookmarked ? "นำออกจากที่คั่น" : "คั่นหน้าตอนนี้"} className={bookmarked ? styles.activeTool : ""}><Icon name="bookmark" /></button>
           <Link href="#episode-discussions" aria-label="ไปที่กระทู้ตอนนี้"><Icon name="comment" /></Link>
-          <button type="button" aria-label="การดำเนินการเพิ่มเติม" onClick={() => navigator.clipboard?.writeText(window.location.href)}><Icon name="more" /></button>
+          <button type="button" aria-label="การดำเนินการเพิ่มเติม" onClick={copyChapterLink}><Icon name="more" /></button>
         </div>
       </header>
       <div className={styles.progressLine} aria-label={`อ่านแล้ว ${progress}%`}><div style={{ width: `${progress}%` }} /><span>{progress}%</span><small>{episode.number} / {novel.episodes.length} หน้า</small></div>
@@ -181,7 +192,7 @@ export default function StoryReaderPage({ novel, episode }: { novel: NovelDetail
           <button type="button" onClick={() => setLiked(true)}>☻ ว้าว <small>436</small></button>
           <button type="button" onClick={() => setLiked(true)}>☹ เศร้า <small>128</small></button>
           <button type="button" onClick={() => setLiked(true)}>♨ สุดยอด <small>892</small></button>
-          <button type="button" onClick={() => navigator.clipboard?.writeText(window.location.href)}><Icon name="share" /> แชร์</button>
+          <button type="button" onClick={copyChapterLink}><Icon name="share" /> แชร์</button>
         </div>
         <nav className={styles.chapterNav} aria-label="เปลี่ยนตอน">
           {previous ? <Link href={chapterLink(previous.number)}><span>← &nbsp;ตอนที่ {previous.number}</span><small>{previous.title}</small></Link> : <span />}

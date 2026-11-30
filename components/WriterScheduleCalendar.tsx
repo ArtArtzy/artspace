@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { faChevronLeft, faChevronRight, faClock } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { parseDay, scheduleBuddhistDate, scheduleMonthDays, scheduleProjects, scheduleStatuses, scheduleWorkspaceToday, shiftScheduleMonth, type Publication } from "@/data/writer-schedule";
@@ -6,11 +7,12 @@ import styles from "./WriterSchedule.module.css";
 const weekdays = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
 const projectTitles = new Map<string, string>(scheduleProjects.map(({ id, title }) => [id, title]));
 
-export default function WriterScheduleCalendar({ date, items, onSelect, onOpen }: {
+export default function WriterScheduleCalendar({ date, items, onSelect, onOpen, publishedHref }: {
   date: string;
   items: Publication[];
   onSelect: (day: string) => void;
   onOpen: (item: Publication, trigger: HTMLButtonElement) => void;
+  publishedHref: (item: Publication) => string;
 }) {
   const month = date.slice(0, 7);
   const byDay = new Map<string, Publication[]>();
@@ -81,18 +83,27 @@ export default function WriterScheduleCalendar({ date, items, onSelect, onOpen }
         <h3 className="text-ds-body font-semibold" aria-live="polite">{scheduleBuddhistDate(date)} · {selected.length} ตอน</h3>
         {selected.length ? (
           <ul className={styles.calendarItems}>
-            {selected.map(item => (
-              <li key={item.id}>
-                <button type="button" className={styles.calendarItem} onClick={event => onOpen(item, event.currentTarget)}>
+            {selected.map(item => {
+              const text = (
+                <>
                   <span className={styles.calendarTime}><FontAwesomeIcon icon={faClock} aria-hidden="true" /> {item.time} น.</span>
                   <span className="min-w-0">
                     <strong>{projectTitles.get(item.project)}</strong>
                     <span>ตอนที่ {item.chapter} · {item.title}</span>
                   </span>
                   <span className={styles.calendarStatus} data-status={item.status}>{scheduleStatuses[item.status]}</span>
-                </button>
-              </li>
-            ))}
+                </>
+              );
+              return (
+                <li key={item.id}>
+                  {item.status === "published" ? (
+                    <Link href={publishedHref(item)} className={styles.calendarItem}>{text}</Link>
+                  ) : (
+                    <button type="button" className={styles.calendarItem} onClick={event => onOpen(item, event.currentTarget)}>{text}</button>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         ) : <p className="text-ds-body-sm text-arn-muted">ไม่มีรายการเผยแพร่ในวันนี้</p>}
       </div>

@@ -3,7 +3,7 @@
 import { faCheck, faIdCard, faLock, faShieldHalved, faSliders, faXmark } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Image from "next/image";
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import AgeVerificationMockup from "@/components/AgeVerificationMockup";
 import { isAgeRestrictedGenre, maxSelectedGenres } from "@/data/reader-preferences";
@@ -259,6 +259,8 @@ export type CategoryFilterProps = {
   variant?: "categories" | "home" | "profile";
   stickyOffset?: "menu" | "read" | "page-banner";
   favoritesLabel?: string;
+  openRequested?: boolean;
+  onOpen?: () => void;
 };
 
 export function GenreIcon({ label, iconClassName, green = false }: { label: string; iconClassName?: string; green?: boolean }) {
@@ -266,7 +268,7 @@ export function GenreIcon({ label, iconClassName, green = false }: { label: stri
   return category ? <span className={green ? "shrink-0 text-arn-accent" : category.color}><CategoryIcon className={iconClassName} monochrome={green} type={category.icon} /></span> : null;
 }
 
-export default function CategoryFilter({ selected, onSelect, onSelectGenres, selectedGenres = [], showMyCategory = false, variant = "categories", stickyOffset = "menu", favoritesLabel }: CategoryFilterProps) {
+export default function CategoryFilter({ selected, onSelect, onSelectGenres, selectedGenres = [], showMyCategory = false, variant = "categories", stickyOffset = "menu", favoritesLabel, openRequested = false, onOpen }: CategoryFilterProps) {
   const isStandalone = variant === "profile" || Boolean(favoritesLabel);
   const modalRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -279,12 +281,17 @@ export default function CategoryFilter({ selected, onSelect, onSelectGenres, sel
   const isLimitReached = draftGenres.length >= maxSelectedGenres;
   const canApply = draftGenres.length > 0 || Boolean(favoritesLabel);
 
-  function openGenreMenu() {
+  const openGenreMenu = useCallback(() => {
     const initialGenres = !favoritesLabel && selectedGenres.length === 0 ? defaultGenreSelection : selectedGenres;
     setDraftGenres([...new Set(initialGenres)].filter((genre) => selectableGenreLabels.includes(genre)).slice(0, maxSelectedGenres));
     setIsAgeVerificationOpen(false);
     setIsGenreMenuOpen(true);
-  }
+    onOpen?.();
+  }, [favoritesLabel, selectedGenres, onOpen]);
+
+  useEffect(() => {
+    if (openRequested && !isGenreMenuOpen) openGenreMenu();
+  }, [openGenreMenu, openRequested, isGenreMenuOpen]);
 
   useEffect(() => {
     if (!isGenreMenuOpen || variant === "home") return;

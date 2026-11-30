@@ -72,7 +72,7 @@ export const previewWriterStoryDetails = new Map<string, WriterDraft>(previewWri
   coverIsAi: generatedPreviewCovers.has(project.cover) ? true : undefined,
   description: project.description,
   mode: project.tags[0] === "แฟนฟิค" ? "fanfic" : "novel",
-  format: "prose",
+  format: project.id === "lemon" ? "chat" : "prose",
   tags: project.tags.slice(1),
   createdAt: "2026-10-04T00:00:00.000Z",
   ...sampleStorySettings[project.id],

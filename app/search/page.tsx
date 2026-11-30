@@ -3,9 +3,9 @@ import Form from "next/form";
 import Image from "next/image";
 import Link from "next/link";
 import { Fragment } from "react";
-import { faArrowLeft, faArrowRight, faBookOpen, faBorderAll, faList, faMagnifyingGlass, faRotateLeft, faXmark } from "@fortawesome/free-solid-svg-icons";
+import { faArrowLeft, faArrowRight, faBookOpen, faBorderAll, faChevronDown, faList, faMagnifyingGlass, faRotateLeft, faSliders, faXmark } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import DocumentHeader from "@/components/DocumentHeader";
+import CompactPageHeader from "@/components/CompactPageHeader";
 import Footer from "@/components/Footer";
 import SearchResultCard from "./SearchResultCard";
 import SearchSort from "./SearchSort";
@@ -75,12 +75,20 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
   const pageCount = Math.ceil(results.length / pageSize);
   const page = Math.min(state.page, Math.max(1, pageCount));
   const offset = (page - 1) * pageSize;
+  const activeFilterCount = [state.mode, state.category, state.format, state.status, state.access].filter(Boolean).length;
   const clearFiltersHref = searchHref(state, { mode: "", category: "", format: "", status: "", access: "", field: "all" });
   const clearQueryHref = searchHref(state, { q: "", field: "all" });
 
   return (
     <div className="ds-page-shell flex min-h-screen flex-col">
-      <DocumentHeader />
+      <CompactPageHeader
+        backHref="/"
+        backLabel="กลับหน้าหลัก"
+        brandHref="/"
+        context="ค้นหา"
+        title={state.q || "ค้นหาเรื่องอ่าน"}
+        sticky
+      />
       <main className="mx-auto w-full max-w-[1400px] flex-1 space-y-ds-4 px-ds-4 py-ds-4 md:space-y-ds-5 md:px-ds-6 md:py-ds-8">
         <section aria-labelledby="search-title" className={`ds-section ${styles.hero} p-ds-4 md:p-ds-8`}>
           <div aria-hidden="true" className={styles.heroArt}>
@@ -111,28 +119,36 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
           </div>
         </section>
 
-        <section aria-label="ตัวกรองการค้นหา" className="ds-card p-ds-4 md:p-ds-5">
-          <nav aria-label="ประเภทเรื่อง" className="grid grid-cols-4 gap-ds-1 sm:flex sm:flex-wrap sm:gap-ds-2">
-            {modeOptions.map(([mode, label]) => (
-              <Link aria-current={state.mode === mode ? "page" : undefined} className={`${state.mode === mode ? "ds-button-primary" : "ds-button-secondary"} min-h-11 px-ds-1 text-ds-body-sm sm:px-ds-4`} href={searchHref(state, { mode })} key={mode} scroll={false}>{label}</Link>
-            ))}
-          </nav>
-          <Form action="/search" className="mt-ds-4 grid grid-cols-2 items-end gap-ds-3 md:grid-cols-4 xl:grid-cols-[repeat(4,minmax(0,1fr))_auto]" key={searchHref(state)}>
-            <HiddenSearchFields state={state} omit={["category", "format", "status", "access"]} />
-            <FilterSelect allLabel="ทุกหมวด" label="หมวดหมู่" name="category" options={categoryOptions} value={state.category} />
-            <FilterSelect allLabel="ทุกรูปแบบ" label="รูปแบบการอ่าน" name="format" options={formats} value={state.format} />
-            <FilterSelect allLabel="ทุกสถานะ" label="สถานะเรื่อง" name="status" options={statuses} value={state.status} />
-            <FilterSelect allLabel="ทั้งหมด" label="การเข้าถึง" name="access" options={accessModes} value={state.access} />
-            <div className="col-span-2 flex flex-wrap gap-ds-2 md:col-span-4 xl:col-span-1">
-              <button className="ds-button-secondary min-h-11 px-ds-3 text-ds-body-sm" type="submit">ใช้ตัวกรอง</button>
-              <Link className={`${linkStyle} gap-ds-2 text-arn-muted hover:text-arn-accent-soft`} href={clearFiltersHref} scroll={false}>
-                <FontAwesomeIcon aria-hidden="true" className="h-3 w-3" icon={faRotateLeft} /> ล้างตัวกรอง
-              </Link>
-            </div>
-          </Form>
-        </section>
+        <details className="ds-card group">
+          <summary className="ds-focus flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-x-ds-3 gap-y-ds-1 rounded-ds-md px-ds-4 py-ds-2 text-ds-body-sm font-medium hover:text-arn-accent-soft md:px-ds-5 [&::-webkit-details-marker]:hidden">
+            <FontAwesomeIcon aria-hidden="true" className="h-4 w-4 shrink-0 text-arn-accent-soft" icon={faSliders} />
+            <span>ตัวกรองขั้นสูง</span>
+            {activeFilterCount > 0 && <span className="ds-chip px-ds-2">ใช้ {activeFilterCount} ตัวกรอง</span>}
+            <FontAwesomeIcon aria-hidden="true" className="ml-auto h-3 w-3 shrink-0 text-arn-muted group-open:rotate-180" icon={faChevronDown} />
+          </summary>
+          <section aria-label="ตัวกรองการค้นหา" className="border-t border-arn-border p-ds-4 md:p-ds-5">
+            <nav aria-label="ประเภทเรื่อง" className="grid grid-cols-4 gap-ds-1 sm:flex sm:flex-wrap sm:gap-ds-2">
+              {modeOptions.map(([mode, label]) => (
+                <Link aria-current={state.mode === mode ? "page" : undefined} className={`${state.mode === mode ? "ds-button-primary" : "ds-button-secondary"} min-h-11 px-ds-1 text-ds-body-sm sm:px-ds-4`} href={searchHref(state, { mode })} key={mode} scroll={false}>{label}</Link>
+              ))}
+            </nav>
+            <Form action="/search" className="mt-ds-4 grid grid-cols-2 items-end gap-ds-3 md:grid-cols-4 xl:grid-cols-[repeat(4,minmax(0,1fr))_auto]" key={searchHref(state)}>
+              <HiddenSearchFields state={state} omit={["category", "format", "status", "access"]} />
+              <FilterSelect allLabel="ทุกหมวด" label="หมวดหมู่" name="category" options={categoryOptions} value={state.category} />
+              <FilterSelect allLabel="ทุกรูปแบบ" label="รูปแบบการอ่าน" name="format" options={formats} value={state.format} />
+              <FilterSelect allLabel="ทุกสถานะ" label="สถานะเรื่อง" name="status" options={statuses} value={state.status} />
+              <FilterSelect allLabel="ทั้งหมด" label="การเข้าถึง" name="access" options={accessModes} value={state.access} />
+              <div className="col-span-2 flex flex-wrap gap-ds-2 md:col-span-4 xl:col-span-1">
+                <button className="ds-button-secondary min-h-11 px-ds-3 text-ds-body-sm" type="submit">ใช้ตัวกรอง</button>
+                <Link className={`${linkStyle} gap-ds-2 text-arn-muted hover:text-arn-accent-soft`} href={clearFiltersHref} scroll={false}>
+                  <FontAwesomeIcon aria-hidden="true" className="h-3 w-3" icon={faRotateLeft} /> ล้างตัวกรอง
+                </Link>
+              </div>
+            </Form>
+          </section>
+        </details>
 
-        <section aria-labelledby="results-title" className="scroll-mt-ds-4" id="results">
+        <section aria-labelledby="results-title" className="scroll-mt-24" id="results">
           <nav aria-label="ค้นหาใน" className="flex flex-wrap justify-between gap-x-ds-1 border-b border-arn-border sm:justify-start">
             {fields.map(([field, label]) => (
               <Link aria-current={state.field === field ? "page" : undefined} className={`${linkStyle} rounded-b-none border-b-2 max-sm:px-ds-1 ${state.field === field ? "border-arn-accent font-semibold text-arn-accent-soft" : "border-transparent text-arn-muted hover:text-arn-text"}`} href={searchHref(state, { field })} key={field} scroll={false}>{label}</Link>

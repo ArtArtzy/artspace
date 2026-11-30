@@ -6,16 +6,17 @@ import { usePathname, useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { faBookBookmark, faBookOpen, faCheck, faHouse, faTableColumns, faUsers, faXmark } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { unbuiltPages, type UnbuiltPage } from "@/data/unbuilt-pages";
+import { notifications, notificationsPath } from "@/data/notifications";
 import { readerSetupHiddenKey, readerSetupPendingKey } from "@/data/reader-preferences";
 import { setPostingIdentityId, type PostingIdentity } from "@/data/reader-profile";
 import { countUnreadMessages, inboxThreads } from "@/data/reader-messages";
 import ProfileMenu from "@/components/ProfileMenu";
-import UnbuiltPageModal from "@/components/UnbuiltPageModal";
+import { NotificationRow } from "@/components/NotificationList";
 import UnbuiltPageGuard from "@/components/UnbuiltPageGuard";
 import useBlockedMessageContacts from "@/components/useBlockedMessageContacts";
 import { rememberGuestAuthState, setStoredAuthState, useStoredAuthState } from "@/components/useHomeAuth";
 import usePostingIdentity from "@/components/usePostingIdentity";
+import { useReadNotifications } from "@/components/useReadNotifications";
 import type { ReadModeId } from "@/components/ReadSubMenu";
 
 function SearchIcon() {
@@ -51,65 +52,16 @@ function MenuBookIcon({ active }: { active: boolean }) {
   );
 }
 
-type NotificationItem = {
-  title: string;
-  description: string;
-  time: string;
-  image?: string;
-  icon?: "sparkle" | "trophy" | "users" | "settings";
-};
-
-const notifications: NotificationItem[] = [
-  { title: "'เธอไม่ใช่ตัวของเรา' อัปเดตตอนที่ 21 แล้ว", description: "BlueOrbit เพิ่มตอนใหม่", time: "5 นาทีที่แล้ว", image: "/images/book-city-echoes.webp" },
-  { title: "MildyMoon ตอบกลับคอมเมนต์ของคุณ", description: "\"ชอบประโยคนี้มากเลยค่ะ\"", time: "18 นาทีที่แล้ว", image: "/images/writers/moonlit.webp" },
-  { title: "เรื่องใหม่ในหมวดแฟนตาซีที่คุณอาจชอบ", description: "แนะนำตามหมวดโปรดของคุณ", time: "1 ชั่วโมงที่แล้ว", icon: "sparkle" },
-  { title: "คุณอ่านครบ 100 ตอนแล้ว", description: "ปลดล็อกบันทึกประจำวัน", time: "2 ชั่วโมงที่แล้ว", icon: "trophy" },
-  { title: "กิจกรรมเขียนเรื่องสั้นเดือนนี้ปิดแล้ว", description: "เข้าร่วมและส่งผลงานได้วันนี้", time: "วันนี้", icon: "users" },
-  { title: "เพิ่มฟีเจอร์หมวดโปรดของคุณแล้ว", description: "เลือกหมวดที่อยากให้แสดงบนหน้าแรกได้", time: "เมื่อวาน", icon: "settings" },
-];
-
-function NotificationIcon({ icon }: { icon: NonNullable<NotificationItem["icon"]> }) {
-  if (icon === "sparkle") {
-    return <svg aria-hidden="true" className="h-8 w-8" fill="currentColor" viewBox="0 0 24 24"><path d="m12 2 1.9 6.1L20 10l-6.1 1.9L12 18l-1.9-6.1L4 10l6.1-1.9L12 2Z" /><path d="m19 16 .7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7L19 16Z" opacity=".7" /></svg>;
-  }
-
-  if (icon === "trophy") {
-    return <svg aria-hidden="true" className="h-8 w-8" fill="none" viewBox="0 0 24 24"><path d="M8 4h8v4.5a4 4 0 0 1-8 0V4Z" stroke="currentColor" strokeWidth="1.8" /><path d="M8 6H5.5v1.5A3.5 3.5 0 0 0 9 11M16 6h2.5v1.5A3.5 3.5 0 0 1 15 11M12 12.5V17M8.5 20h7M10 17h4" stroke="currentColor" strokeLinecap="round" strokeWidth="1.8" /></svg>;
-  }
-
-  if (icon === "users") {
-    return <svg aria-hidden="true" className="h-8 w-8" fill="none" viewBox="0 0 24 24"><circle cx="9" cy="8" r="2.5" stroke="currentColor" strokeWidth="1.8" /><circle cx="16.5" cy="8.5" r="2" stroke="currentColor" strokeWidth="1.8" /><path d="M4.5 18a4.5 4.5 0 0 1 9 0M14 17a3.5 3.5 0 0 1 6.5 1" stroke="currentColor" strokeLinecap="round" strokeWidth="1.8" /></svg>;
-  }
-
-  return <svg aria-hidden="true" className="h-8 w-8" fill="none" viewBox="0 0 24 24"><path d="m12 3 1.25 1.8 2.2-.15.65 2.1 2.05.8-.55 2.15 1.55 1.55-1.55 1.55.55 2.15-2.05.8-.65 2.1-2.2-.15L12 21l-1.25-1.8-2.2.15-.65-2.1-2.05-.8.55-2.15L4.85 12l1.55-1.55-.55-2.15 2.05-.8.65-2.1 2.2.15L12 3Z" stroke="currentColor" strokeLinejoin="round" strokeWidth="1.6" /><circle cx="12" cy="12" r="2.2" stroke="currentColor" strokeWidth="1.6" /></svg>;
-}
-
-function NotificationMenu({ onOpenAll, onOpenNotification }: { onOpenAll: () => void; onOpenNotification: (index: number) => void }) {
+function NotificationMenu({ readIds, onNavigate }: { readIds: ReadonlySet<string>; onNavigate: () => void }) {
   return (
     <div data-home-notification-menu aria-label="รายการแจ้งเตือน" className="ds-card fixed right-ds-4 top-[82px] z-50 w-[410px] max-w-[calc(100vw-2rem)] overflow-hidden text-arn-text xl:absolute xl:right-0 xl:top-[calc(100%+28px)]" role="dialog">
-      <div className="flex items-center justify-between border-b border-white/[0.09] px-5 py-4">
-        <h2 className="text-[17px] font-semibold">การแจ้งเตือน</h2>
-        <button className="text-[11px] text-[#31e985] transition hover:text-white" onClick={onOpenAll} type="button">อ่านทั้งหมด</button>
+      <div className="flex items-center justify-between gap-ds-2 border-b border-arn-border px-ds-3">
+        <h2 className="text-ds-h3">การแจ้งเตือน</h2>
+        <Link className="ds-focus inline-flex min-h-11 items-center rounded-ds-sm px-ds-2 text-ds-body-sm text-arn-accent-soft hover:text-arn-text" href={notificationsPath} onNavigate={onNavigate}>ดูทั้งหมด</Link>
       </div>
-      <div className="max-h-[calc(100vh-150px)] overflow-y-auto">
-        {notifications.map((notification, index) => (
-          <button className="group flex w-full items-center gap-4 border-b border-white/[0.08] px-4 py-3 text-left transition last:border-b-0 hover:bg-white/[0.04]" key={notification.title} onClick={() => onOpenNotification(index)} type="button">
-            {notification.image ? (
-              <Image alt="" className="h-[58px] w-[58px] shrink-0 rounded-full object-cover ring-1 ring-white/[0.12]" height={58} src={notification.image} width={58} />
-            ) : (
-              <span className={`flex h-[58px] w-[58px] shrink-0 items-center justify-center rounded-full ring-1 ${notification.icon === "sparkle" ? "bg-[#241837] text-[#bd55ff] ring-[#753ba0]/50" : notification.icon === "trophy" ? "bg-[#332b15] text-[#f6c42d] ring-[#9e771b]/50" : notification.icon === "users" ? "bg-[#0b3324] text-[#16e986] ring-[#159058]/60" : "bg-[#1b211f] text-[#d4dfda] ring-white/25"}`}>
-                <NotificationIcon icon={notification.icon!} />
-              </span>
-            )}
-            <span className="min-w-0 flex-1 py-0.5">
-              <span className="block truncate text-[14px] font-semibold leading-6 text-white group-hover:text-[#50f39a]">{notification.title}</span>
-              <span className="block truncate text-[12px] leading-5 text-white/55">{notification.description}</span>
-              <span className="block text-[11px] leading-5 text-white/35">{notification.time}</span>
-            </span>
-            <span aria-hidden="true" className="h-3.5 w-3.5 shrink-0 rounded-full bg-[#15e985] shadow-[0_0_10px_rgba(21,233,133,.5)]" />
-          </button>
-        ))}
-      </div>
+      <ul className="max-h-[calc(100dvh-150px)] divide-y divide-arn-border overflow-y-auto p-ds-2" role="list">
+        {notifications.map(item => <li key={item.id}><NotificationRow item={item} read={readIds.has(item.id)} compact onNavigate={onNavigate} /></li>)}
+      </ul>
     </div>
   );
 }
@@ -175,10 +127,11 @@ export default function TopMenu({ fixed = false, sticky = false, initialLoggedIn
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [switchedProfile, setSwitchedProfile] = useState<PostingIdentity | null>(null);
   const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
-  const [pendingUnbuiltPage, setPendingUnbuiltPage] = useState<{ page: UnbuiltPage; href: string } | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const storedAuth = useStoredAuthState();
   const isLoggedIn = storedAuth ?? initialLoggedIn;
+  const readNotifications = useReadNotifications();
+  const unreadCount = notifications.filter(item => !readNotifications.has(item.id)).length;
   const { identity, reader, writers } = usePostingIdentity();
   const blockedContacts = useBlockedMessageContacts();
   const notificationRef = useRef<HTMLDivElement>(null);
@@ -350,23 +303,14 @@ export default function TopMenu({ fixed = false, sticky = false, initialLoggedIn
           {isLoggedIn ? (
             <>
               <div className="relative" ref={notificationRef}>
-                <button aria-expanded={isNotificationsOpen} aria-haspopup="dialog" aria-label="การแจ้งเตือน" className="relative text-white/90 transition hover:text-[#0ed77e] max-xl:grid max-xl:h-11 max-xl:w-11 max-xl:place-items-center" onClick={() => { closeMobileMenu(); setIsNotificationsOpen((open) => !open); setIsProfileOpen(false); }} type="button">
-                  <BellIcon />
-                  <span className="absolute -right-1 -top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[#ef4a4f] text-[10px] font-bold text-white">6</span>
+                <button aria-expanded={isNotificationsOpen} aria-haspopup="dialog" aria-label="การแจ้งเตือน" aria-description={unreadCount ? `ยังไม่ได้อ่าน ${unreadCount} รายการ` : undefined} className="relative text-white/90 transition hover:text-[#0ed77e] max-xl:grid max-xl:h-11 max-xl:w-11 max-xl:place-items-center" onClick={() => { closeMobileMenu(); setIsNotificationsOpen((open) => !open); setIsProfileOpen(false); }} type="button">
+                  <span className="relative block">
+                    <BellIcon />
+                    {unreadCount > 0 && <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-[#ef4a4f] text-[10px] font-bold text-white xl:-right-1 xl:-top-1">{unreadCount}</span>}
+                  </span>
                 </button>
                 {isNotificationsOpen && (
-                  <NotificationMenu
-                    onOpenAll={() => {
-                      setIsNotificationsOpen(false);
-                      const page = unbuiltPages.find((item) => item.code === "NOTIFICATIONS-LIST-001");
-                      if (page) setPendingUnbuiltPage({ page, href: page.url });
-                    }}
-                    onOpenNotification={(index) => {
-                      setIsNotificationsOpen(false);
-                      const page = unbuiltPages.find((item) => item.code === "NOTIFICATION-ITEM-001");
-                      if (page) setPendingUnbuiltPage({ page, href: `/notifications/${index + 1}` });
-                    }}
-                  />
+                  <NotificationMenu readIds={readNotifications} onNavigate={() => setIsNotificationsOpen(false)} />
                 )}
               </div>
 
@@ -411,7 +355,6 @@ export default function TopMenu({ fixed = false, sticky = false, initialLoggedIn
           </button>
         </div>
       )}
-      {pendingUnbuiltPage && <UnbuiltPageModal href={pendingUnbuiltPage.href} onClose={() => setPendingUnbuiltPage(null)} page={pendingUnbuiltPage.page} />}
       </header>
     </UnbuiltPageGuard>
   );

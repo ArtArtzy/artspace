@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
-import { faHouse, faChartSimple, faComment, faCalendarDays, faEye, faUsers, faBookmark, faArrowUp, faHeart, faShieldHalved, faMagnifyingGlass, faTags, faBookOpen, faLink, faEllipsis, faChevronDown, faCircleCheck, faXmark } from "@fortawesome/free-solid-svg-icons";
+import { faHouse, faChartSimple, faComment, faCalendarDays, faEye, faUsers, faBookmark, faArrowUp, faHeart, faShieldHalved, faMagnifyingGlass, faTags, faBookOpen, faLink, faEllipsis, faChevronDown, faCircleCheck } from "@fortawesome/free-solid-svg-icons";
 import { insightProjects, periods, chapterTitles, sources, formatCount, dateLabel, insightDates } from "@/data/writer-insights";
 import WriterStudioNav from "./WriterStudioNav";
 import shell from "./WriterStudioShell.module.css";
@@ -47,8 +47,7 @@ function RetentionChart({ chapterCount }: { chapterCount: number }) {
 
 export default function WriterInsights() {
   const [projectId, setProjectId] = useState("moon");
-  const [isProjectPickerOpen, setIsProjectPickerOpen] = useState(false);
-  const projectDialogRef = useRef<HTMLDialogElement>(null);
+  const projectDropdownRef = useRef<HTMLDetailsElement>(null);
   const [days, setDays] = useState(30);
   const [trendMetric, setTrendMetric] = useState("ยอดอ่านทั้งหมด");
   const [chapterMetric, setChapterMetric] = useState("ยอดอ่าน");
@@ -58,17 +57,15 @@ export default function WriterInsights() {
   const [hoveredTrend, setHoveredTrend] = useState<number | null>(null);
   const [hoveredChapter, setHoveredChapter] = useState<number | null>(null);
   useEffect(() => {
-    const dialog = projectDialogRef.current;
-    if (!isProjectPickerOpen || !dialog) return;
-    const previousOverflow = document.body.style.overflow;
-    dialog.showModal();
-    document.body.style.overflow = "hidden";
-    dialog.querySelector<HTMLButtonElement>('button[aria-pressed="true"]')?.focus();
-    return () => {
-      dialog.close();
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [isProjectPickerOpen]);
+    function dismissDropdown(event: PointerEvent) {
+      const dropdown = projectDropdownRef.current;
+      if (dropdown?.open && event.target instanceof Node && !dropdown.contains(event.target)) {
+        dropdown.open = false;
+      }
+    }
+    document.addEventListener("pointerdown", dismissDropdown);
+    return () => document.removeEventListener("pointerdown", dismissDropdown);
+  }, []);
   const project = insightProjects.find(item => item.id === projectId)!;
   const period = periods.find(item => item.days === days)!;
   const total = Math.round(project.total * period.factor);
@@ -95,18 +92,71 @@ export default function WriterInsights() {
   const chapterCeiling = chapterMetric === "ยอดอ่าน" ? Math.ceil(Math.max(...chapters.map(item => item.views), 1) / 10000) * 10000 : chapterMetric === "ความคิดเห็น" ? Math.ceil(Math.max(...chapters.map(item => item.comments), 1) / 10) * 10 : 100;
   const currentChapter = chapters[chapterIndex];
   const audiences = demographic === "ความสนใจ" ? [["โรแมนติก", 68], ["แฟนตาซี", 52], ["ดราม่า", 46], ["ย้อนยุค", 38]] as const : demographic === "ช่วงอายุ" ? [["18–24 ปี", 42], ["25–34 ปี", 32], ["35–44 ปี", 16], ["45 ปีขึ้นไป", 10]] as const : [["ไทย", 86], ["ลาว", 6], ["สิงคโปร์", 4], ["ประเทศอื่น ๆ", 4]] as const;
-  return <main className={shell.stage + " " + shell.overviewStage + " " + styles.stage}><div className={shell.layout + " " + styles.layout}>
-    <aside className={"ds-card " + shell.navigation + " " + shell.overviewNavigation + " " + styles.navigation}><h2 className="text-ds-h3">Writer Studio</h2><WriterStudioNav active="insights" /><div className={shell.quote}>ข้อมูลที่ดี<br />ทำให้เรื่องราวของคุณ<br />ไปได้ไกลกว่าเดิม<span>— ARN SPACE —</span></div></aside>
+
+  function closeProjectDropdown() {
+    const dropdown = projectDropdownRef.current;
+    if (!dropdown?.open) return;
+    dropdown.open = false;
+    dropdown.querySelector("summary")?.focus();
+  }
+
+  function selectProject(id: string) {
+    setProjectId(id);
+    setChapterIndex(7);
+    setActivePoint(null);
+    setHoveredTrend(null);
+    setHoveredChapter(null);
+    closeProjectDropdown();
+  }
+
+  const projectOptions = (
+    <div className={styles.projectOptions} role="group" aria-label="เรื่องของคุณ">
+      {insightProjects.map(item => (
+        <button
+          key={item.id}
+          type="button"
+          className={styles.projectOption + (item.id === projectId ? " " + styles.selectedProject : "")}
+          aria-pressed={item.id === projectId}
+          onClick={() => selectProject(item.id)}
+        >
+          <Image className={styles.projectOptionCover} src={item.cover} alt="" width={40} height={56} sizes="40px" />
+          <span>
+            <strong className="text-ds-body">{item.title}</strong>
+            <span className="text-ds-body-sm">นิยาย · {item.chapters} ตอน{item.total ? "" : " · ฉบับร่าง"}</span>
+          </span>
+          {item.id === projectId && <Icon icon={faCircleCheck} />}
+        </button>
+      ))}
+    </div>
+  );
+
+  return <main className={`${shell.stage} ${shell.overviewStage} ${shell.responsiveStage} ${styles.stage}`}><div className={`${shell.layout} ${shell.overviewLayout} ${shell.responsiveLayout}`}>
+    <aside className={`ds-card ${shell.navigation} ${shell.overviewNavigation}`}><h2 className="text-ds-h3">Writer Studio</h2><WriterStudioNav active="insights" /></aside>
     <div className={styles.center}>
       <header className={styles.heading}><div><h1 className="text-ds-h1"><Icon icon={faChartSimple} /> ข้อมูลเชิงลึก</h1><p className="text-ds-body-sm text-arn-muted">เข้าใจผลงานและผู้อ่านของคุณให้ลึกขึ้น</p><span className={styles.demo}>ข้อมูลตัวอย่าง · ยังไม่เชื่อมต่อสถิติจริง</span></div><div className={styles.periodControl}><Tabs items={periods.map(item => item.label)} value={period.label} label="ช่วงเวลาของข้อมูล" onChange={label => { setDays(periods.find(item => item.label === label)!.days); setActivePoint(null); setHoveredTrend(null); setHoveredChapter(null); }} /><span className={styles.dateRange}><Icon icon={faCalendarDays} /> {dateLabel(start)} – {dateLabel(end)}</span></div></header>
       <section className={"ds-card " + styles.projectPicker} aria-labelledby="project-picker-title">
         <div className={styles.projectPickerHeading}><h2 id="project-picker-title" className="text-ds-body"><Icon icon={faBookOpen} />เลือกเรื่องที่ต้องการดูข้อมูล</h2><span className="text-ds-meta text-arn-subtle">{days === 180 ? "ทุกช่วงเวลา" : days + " วันที่ผ่านมา"}</span></div>
-        <div className={styles.projectPickerBody}><Image src={project.cover} alt={"ปก " + project.title} width={56} height={76} sizes="56px" /><div className={styles.projectDetails}><h3 className="text-ds-body">{project.title}</h3><p>นิยาย · {project.chapters} ตอน · {project.total ? "กำลังเขียน" : "ฉบับร่าง"}</p></div><button type="button" className={"ds-button-secondary " + styles.changeProject} aria-haspopup="dialog" aria-expanded={isProjectPickerOpen} aria-controls="insight-project-dialog" onClick={() => setIsProjectPickerOpen(true)}>เปลี่ยนเรื่อง <Icon icon={faChevronDown} /></button></div>
+        <details
+          ref={projectDropdownRef}
+          className={styles.projectDropdown}
+          onBlur={event => {
+            if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+          }}
+          onKeyDown={event => {
+            if (event.key === "Escape" && event.currentTarget.open) closeProjectDropdown();
+          }}
+        >
+          <summary aria-label={`เปลี่ยนเรื่อง: ${project.title}`} className={`ds-focus ${styles.projectSummary}`}>
+            <Image src={project.cover} alt="" width={48} height={64} sizes="48px" />
+            <span className={styles.summaryDetails}>
+              <strong className="text-ds-body">{project.title}</strong>
+              <span className="text-ds-meta text-arn-muted">นิยาย · {project.chapters} ตอน · {project.total ? "กำลังเขียน" : "ฉบับร่าง"}</span>
+            </span>
+            <Icon icon={faChevronDown} />
+          </summary>
+          {projectOptions}
+        </details>
       </section>
-      <dialog ref={projectDialogRef} id="insight-project-dialog" className={"ds-card " + styles.projectDialog} aria-labelledby="project-dialog-title" onCancel={() => setIsProjectPickerOpen(false)} onClose={() => setIsProjectPickerOpen(false)} onClick={event => { if (event.target === event.currentTarget) { const bounds = event.currentTarget.getBoundingClientRect(); if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) setIsProjectPickerOpen(false); } }}>
-        <div className={styles.projectDialogHeading}><h2 id="project-dialog-title" className="text-ds-h3">เลือกเรื่องที่ต้องการดูสถิติ</h2><button type="button" className={styles.closeProjectDialog} aria-label="ปิดหน้าต่างเลือกเรื่อง" onClick={() => setIsProjectPickerOpen(false)}><Icon icon={faXmark} /></button></div>
-        <div className={styles.projectOptions} role="group" aria-label="เรื่องของคุณ">{insightProjects.map(item => <button key={item.id} type="button" className={styles.projectOption + (item.id === projectId ? " " + styles.selectedProject : "")} aria-pressed={item.id === projectId} onClick={() => { setProjectId(item.id); setChapterIndex(7); setActivePoint(null); setHoveredTrend(null); setHoveredChapter(null); setIsProjectPickerOpen(false); }}><Image className={styles.projectOptionCover} src={item.cover} alt="" width={40} height={56} sizes="40px" /><span><strong className="text-ds-body">{item.title}</strong><span className="text-ds-body-sm">นิยาย · {item.chapters} ตอน{item.total ? "" : " · ฉบับร่าง"}</span></span>{item.id === projectId && <Icon icon={faCircleCheck} />}</button>)}</div>
-      </dialog>
       {!total ? <section className={"ds-card " + styles.empty} role="status"><Icon icon={faChartSimple} /><h2 className="text-ds-h2">เรื่องราวของคุณกำลังจะเริ่มต้น</h2><p className="text-ds-body text-arn-muted">เมื่อเผยแพร่ตอนแรก ข้อมูลยอดอ่านและผู้อ่านจะปรากฏที่นี่</p><Link className="ds-button-secondary px-ds-4" href="/write/projects">กลับไปจัดการเรื่อง</Link></section> : <>
         <div className={styles.metrics} aria-label="สถิติภาพรวม">{metrics.map(metric => <article className={"ds-card " + styles.metric} key={metric.label}><span className={styles.metricIcon}><Icon icon={metric.icon} /></span><div><p className="text-ds-caption text-arn-muted">{metric.label}</p><strong>{metric.value}</strong><span className={styles.growth}><Icon icon={faArrowUp} /> {metric.growth}%</span><p className="text-ds-caption text-arn-subtle">{days === 180 ? "เทียบช่วงก่อนหน้า" : "จาก " + days + " วันที่ผ่านมา"}</p></div></article>)}</div>
         <div className={styles.chartGrid}>

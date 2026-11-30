@@ -31,7 +31,7 @@ function CommentList({ slug, comments, parent, depth = 0 }: { slug: string; comm
   return (
     <CommunityCommentList parentAuthor={parent?.author} depth={depth}>
       {entries.map((comment) => (
-        <li className="py-ds-3" key={comment.id}>
+        <li className="scroll-mt-24 py-ds-3" id={`community-${comment.id}`} key={comment.id}>
           <CommunityCommentRow
             comment={comment}
             contextId={slug}

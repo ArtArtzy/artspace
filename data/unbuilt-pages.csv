@@ -1,6 +1,4 @@
 code,name,url,trigger,status
-NOTIFICATIONS-LIST-001,หน้าการแจ้งเตือนทั้งหมด,/notifications,กดอ่านทั้งหมดในเมนูกระดิ่ง,ยังไม่ได้ทำ
-NOTIFICATION-ITEM-001,หน้ารายละเอียดการแจ้งเตือน,/notifications/:id,กดรายการ Notification ในเมนูกระดิ่ง,ยังไม่ได้ทำ
 PROFILE-001,หน้าจัดการโปรไฟล์ของฉัน,/profile,กด Block โปรไฟล์ของฉันในเมนู Profile,ยังไม่ได้ทำ
 READ-TAG-MANAGE-NOVEL-001,หน้าจัดการแท็กนิยาย,/read?tag-settings=manage,จัดการแท็กที่คุณสนใจใน Sidebar นิยาย,ยังไม่ได้ทำ
 READ-TAG-MANAGE-FANFIC-001,หน้าจัดการแท็กแฟนฟิค,/read/fanfic?tag-settings=manage,จัดการแท็กที่คุณสนใจใน Sidebar แฟนฟิค,ยังไม่ได้ทำ

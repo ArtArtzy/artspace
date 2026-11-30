@@ -1,0 +1,47 @@
+.map {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  aspect-ratio: 3 / 1;
+  overflow: hidden;
+  --map-ground: color-mix(in srgb, var(--arn-color-surface-raised) 72%, var(--arn-color-text-primary));
+  --map-street: color-mix(in srgb, var(--arn-color-surface-raised) 48%, var(--arn-color-text-primary));
+  background:
+    linear-gradient(66deg, transparent 18%, var(--map-street) 18% 21%, transparent 21% 76%, var(--map-street) 76% 79%, transparent 79%),
+    linear-gradient(148deg, transparent 42%, var(--map-street) 42% 46%, transparent 46% 73%, var(--map-street) 73% 75%, transparent 75%),
+    repeating-linear-gradient(10deg, transparent 0 24px, var(--map-street) 25px 27px, transparent 28px 37px),
+    var(--map-ground);
+}
+
+.map::before {
+  position: absolute;
+  inset: -35% -18% 34% 54%;
+  border-radius: 45%;
+  background: var(--map-feature, var(--map-ground));
+  transform: rotate(-28deg);
+  content: "";
+}
+
+.city::before { display: none; }
+.riverside { --map-feature: color-mix(in srgb, var(--arn-accent-cartoon) 65%, var(--arn-color-surface)); }
+.park { --map-feature: color-mix(in srgb, var(--arn-color-accent) 50%, var(--arn-color-surface)); }
+.grayscale { filter: grayscale(1); }
+
+.pin {
+  position: relative;
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border: 2px solid var(--arn-color-text-primary);
+  border-radius: 50%;
+  color: var(--arn-color-accent-ink);
+  background: var(--arn-color-accent);
+}
+
+.mini .pin {
+  width: 22px;
+  height: 22px;
+  font-size: 10px;
+}

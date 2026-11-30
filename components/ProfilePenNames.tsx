@@ -5,12 +5,20 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "r
 import { faCamera, faFeatherPointed, faPen, faPlus, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import PenNameCard from "@/components/PenNameCard";
+import PublicPenNames from "@/components/PublicPenNames";
+import { messagesHref } from "@/data/reader-messages";
 import { defaultPenNameAvatar, deleteWriterPenName, findDraftWriter, maxPenNameLength, prepareProfilePhoto, saveWriterPenName, updateWriterPenName, type WriterIdentity } from "@/data/reader-profile";
 import type { WriterDraft } from "@/data/writer-drafts";
 import { formatCount } from "@/data/writer-insights";
 import { getWriterProjectMetrics, type WriterPreviewProject } from "@/data/writer-projects";
 
-export default function ProfilePenNames({ writers, drafts, projects, publicPreview = false }: { writers: WriterIdentity[]; drafts: WriterDraft[]; projects: WriterPreviewProject[]; publicPreview?: boolean }) {
+export default function ProfilePenNames({ writers, drafts, projects, publicPreview = false, publicPath = "/profile" }: {
+  writers: WriterIdentity[];
+  drafts: WriterDraft[];
+  projects: WriterPreviewProject[];
+  publicPreview?: boolean;
+  publicPath?: string;
+}) {
   const [editing, setEditing] = useState<{ id?: string; deleting?: boolean } | null>(null);
   const [name, setName] = useState("");
   const [avatar, setAvatar] = useState(defaultPenNameAvatar);
@@ -120,35 +128,53 @@ export default function ProfilePenNames({ writers, drafts, projects, publicPrevi
     }
   }
 
+  const cards = writers.map(writer => {
+    const ownedProjects = projectOwners.filter(({ writerId }) => writerId === writer.id).map(({ project }) => project);
+    const publishedMetrics = ownedProjects.filter(project => project.published > 0).map(getWriterProjectMetrics);
+    const stats = [
+      { label: "งานเขียน", value: publicPreview ? publishedMetrics.length : ownedProjects.length + (draftCounts.get(writer.id) ?? 0), unit: "เรื่อง" },
+      { label: "ยอดวิว", value: publishedMetrics.reduce((total, { views }) => total + (views ?? 0), 0), unit: "ครั้งที่เปิดดู" },
+      { label: "ยอดอ่าน", value: publishedMetrics.reduce((total, { reads }) => total + (reads ?? 0), 0), unit: "ครั้งที่อ่าน" },
+      { label: "ผู้ติดตาม", value: writer.followers ?? 0, unit: "คน" },
+    ].map(({ label, value, unit }) => ({
+      label, value: formatCount(value), title: `${value.toLocaleString("th-TH")} ${unit}`,
+    }));
+
+    return { writer, stats };
+  });
+
+  if (publicPreview) {
+    return (
+      <PublicPenNames
+        id="profile-pen-names"
+        path={publicPath}
+        penNames={cards.map(({ writer, stats }) => {
+          const params = new URLSearchParams({ reader: writer.name });
+          if (writer.avatar.startsWith("/images/")) params.set("avatar", writer.avatar);
+
+          return { id: writer.id, name: writer.name, avatar: writer.avatar, stats, messageHref: `${messagesHref}?${params}` };
+        })}
+      />
+    );
+  }
+
   return (<>
     <section aria-labelledby="profile-pen-names-title" className="ds-card scroll-mt-36 space-y-ds-3 p-ds-4 xl:scroll-mt-24" id="profile-pen-names">
       <div className="flex flex-wrap items-center justify-between gap-ds-3">
         <h2 className="flex items-center gap-ds-2 text-ds-h3" id="profile-pen-names-title">
           <FontAwesomeIcon aria-hidden="true" className="h-4 w-4 text-arn-accent-soft" icon={faFeatherPointed} />
-          {publicPreview ? "นามปากกา" : "นามปากกาของฉัน"}
+          นามปากกาของฉัน
         </h2>
-        {!publicPreview && (
-          <button aria-haspopup="dialog" className="ds-button-secondary min-h-11 gap-ds-2 px-ds-3" onClick={(event) => openForm(event.currentTarget)} ref={createButton} type="button">
-            <FontAwesomeIcon aria-hidden="true" className="h-3 w-3" icon={faPlus} />
-            สร้างนามปากกาใหม่
-          </button>
-        )}
+        <button aria-haspopup="dialog" className="ds-button-secondary min-h-11 gap-ds-2 px-ds-3" onClick={(event) => openForm(event.currentTarget)} ref={createButton} type="button">
+          <FontAwesomeIcon aria-hidden="true" className="h-3 w-3" icon={faPlus} />
+          สร้างนามปากกาใหม่
+        </button>
       </div>
       {writers.length > 0 ? (
         <ul className="grid gap-ds-3 md:grid-cols-2">
-        {writers.map((writer) => {
-          const projects = projectOwners.filter(({ writerId }) => writerId === writer.id).map(({ project }) => project);
-          const publishedMetrics = projects.filter((project) => project.published > 0).map(getWriterProjectMetrics);
-          const stats = [
-            { label: "งานเขียน", value: publicPreview ? publishedMetrics.length : projects.length + (draftCounts.get(writer.id) ?? 0), unit: "เรื่อง" },
-            { label: "ยอดวิว", value: publishedMetrics.reduce((total, { views }) => total + (views ?? 0), 0), unit: "ครั้งที่เปิดดู" },
-            { label: "ยอดอ่าน", value: publishedMetrics.reduce((total, { reads }) => total + (reads ?? 0), 0), unit: "ครั้งที่อ่าน" },
-            { label: "ผู้ติดตาม", value: writer.followers ?? 0, unit: "คน" },
-          ];
-
-          return (
+          {cards.map(({ writer, stats }) => (
             <PenNameCard
-              action={!publicPreview && (
+              action={(
                 <button aria-haspopup="dialog" aria-label={`แก้ไขนามปากกา ${writer.name}`} className="ds-button-secondary min-h-11 gap-ds-1 px-ds-2" onClick={(event) => openForm(event.currentTarget, writer)} type="button">
                   <FontAwesomeIcon aria-hidden="true" className="h-3 w-3" icon={faPen} />
                   แก้ไข
@@ -157,14 +183,11 @@ export default function ProfilePenNames({ writers, drafts, projects, publicPrevi
               avatar={writer.avatar}
               key={writer.id}
               name={writer.name}
-              stats={stats.map(({ label, value, unit }) => ({
-                label, value: formatCount(value), title: `${value.toLocaleString("th-TH")} ${unit}`,
-              }))}
+              stats={stats}
             />
-          );
-        })}
+          ))}
         </ul>
-      ) : <p className="text-ds-body-sm text-arn-muted">{publicPreview ? "ยังไม่มีนามปากกา" : "คุณยังไม่มีนามปากกา"}</p>}
+      ) : <p className="text-ds-body-sm text-arn-muted">คุณยังไม่มีนามปากกา</p>}
       {notice && <p className="break-words text-ds-body-sm text-arn-accent-soft" role="status">{notice}</p>}
     </section>
     <dialog aria-labelledby="profile-pen-dialog-title" className="ds-section fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto overscroll-contain border-arn-border-strong bg-arn-raised p-ds-4 text-arn-text backdrop:bg-black/70 sm:p-ds-6" onClose={closeForm} ref={dialog}>

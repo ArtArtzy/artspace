@@ -24,3 +24,62 @@
 @media (max-width: 1399px) { .layout.overviewLayout { grid-template-columns: 172px minmax(0, 1fr); gap: 16px; } }
 @media (max-width: 1100px) { .layout.overviewLayout { grid-template-columns: 164px minmax(0, 1fr); } }
 @media (max-width: 760px) { .stage.overviewStage { padding: 16px 12px; } .layout.overviewLayout { display: block; } .navigation.overviewNavigation { padding: 12px; margin: 0 0 20px; } .navigation.overviewNavigation > div { display: none; } }
+
+@media (width < 1280px) {
+  .layout.responsiveLayout { display: block; max-width: 1120px; }
+  .layout.responsiveLayout > .navigation {
+    margin: 0 0 20px;
+    padding: 4px;
+    min-height: 0;
+    background: var(--arn-color-surface);
+  }
+  .layout.responsiveLayout > .navigation > h2 { display: none; }
+  .responsiveLayout .navigation > nav {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    overflow: visible;
+  }
+  .responsiveLayout .navItem {
+    width: 100%;
+    min-height: 48px;
+    margin: 0;
+    padding: 8px;
+    justify-content: center;
+    gap: 8px;
+    border-width: 1px;
+    text-align: center;
+  }
+  .responsiveLayout .activeNav { border-color: var(--arn-color-border-strong); }
+  .responsiveLayout .navItem > svg { width: 16px; height: 16px; }
+}
+
+@media (width < 768px) {
+  .stage.overviewStage.responsiveStage { padding: 12px 12px 24px; }
+  .responsiveLayout .navItem {
+    min-height: 60px;
+    padding: 8px 4px;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 11px;
+    line-height: 1.4;
+  }
+}
+
+@media (min-width: 1280px) {
+  .stage.overviewStage.responsiveStage { padding: 24px 24px 40px; }
+  .layout.responsiveLayout { grid-template-columns: 176px minmax(0, 1fr); gap: 20px; align-items: start; }
+  .layout.responsiveLayout > .navigation {
+    align-self: start;
+    padding: 16px 8px 8px;
+    background: var(--arn-color-surface);
+  }
+  .responsiveLayout .navigation h2 { padding: 0 12px 12px; }
+  .responsiveLayout .navItem { min-height: 44px; gap: 10px; }
+}
+
+@media (min-width: 1536px) {
+  .stage.overviewStage.responsiveStage { padding: 32px 24px 48px; }
+  .layout.responsiveLayout { grid-template-columns: 192px minmax(0, 1fr); gap: 24px; }
+  .layout.responsiveLayout > .navigation { padding: 20px 12px 12px; }
+}

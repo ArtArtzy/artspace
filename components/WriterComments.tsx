@@ -42,9 +42,12 @@ export default function WriterComments() {
   const [draft, setDraft] = useState("");
   const [quote, setQuote] = useState<CommentQuote | null>(null);
   const [notice, setNotice] = useState("");
+  const [conversationOpen, setConversationOpen] = useState(false);
   const [pending, setPending] = useState<UnbuiltPage | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const detailRef = useRef<HTMLElement>(null);
+  const backRef = useRef<HTMLButtonElement>(null);
+  const inboxHeading = useRef<HTMLHeadingElement>(null);
+  const threadTrigger = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!pending) return;
@@ -79,11 +82,22 @@ export default function WriterComments() {
   const project = commentProjects.find(item => item.id === selected.project)!;
   const readableEpisode = selected.chapter !== null && getNovelDetails(project.title).episodes.some(item => item.number === selected.chapter && !item.locked);
   const pageNumbers = [...new Set([1, pages, ...Array.from({ length: 5 }, (_, index) => currentPage + index - 2).filter(value => value >= 1 && value <= pages)])].sort((a, b) => a - b);
-  const selectComment = (item: ReaderComment) => {
+  const selectComment = (item: ReaderComment, trigger: HTMLButtonElement) => {
+    threadTrigger.current = trigger;
+    setConversationOpen(true);
     setSelectedId(item.id);
     setReadThrough(values => ({ ...values, [item.id]: latestReaderMessageId(item) }));
     setDraft(""); setQuote(null); setNotice("");
-    if (window.matchMedia("(max-width: 1100px)").matches) detailRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (window.matchMedia("(width < 1024px)").matches) requestAnimationFrame(() => backRef.current?.focus());
+  };
+  const showInbox = (restoreThread = true) => {
+    setConversationOpen(false);
+    if (window.matchMedia("(width >= 1024px)").matches) return;
+    requestAnimationFrame(() => {
+      const trigger = threadTrigger.current;
+      if (restoreThread && trigger?.isConnected) trigger.focus();
+      else inboxHeading.current?.focus();
+    });
   };
   const markHandled = () => {
     const checkpoint = latestReaderMessageId(selected);
@@ -95,6 +109,7 @@ export default function WriterComments() {
   const viewScope = (episode: boolean) => {
     setProjectId(selected.project); setScope(episode ? { project: selected.project, chapter: selected.chapter } : null);
     setTab("all"); setPage(1);
+    showInbox(false);
   };
 
   const messageActions = (id: string, author: string, text: string, likes = 0) => <div className={styles.actions}>
@@ -102,17 +117,17 @@ export default function WriterComments() {
     <button type="button" onClick={() => replyWithQuote(id, author, text)}><Icon icon={faQuoteLeft} />ตอบพร้อมอ้างข้อความ</button>
   </div>;
 
-  return <main className={`${shell.stage} ${shell.overviewStage} ${styles.stage}`}><div className={`${shell.layout} ${shell.overviewLayout}`}>
-    <aside className={`ds-card ${shell.navigation} ${shell.overviewNavigation}`}><h2 className="text-ds-h3">Writer Studio</h2><WriterStudioNav active="comments" /><div className={shell.quote}>“ทุกเรื่องราว<br />เริ่มต้นจากจินตนาการ<br />และเติบโตได้เสมอ<br />ที่นี่... ARN SPACE”<span aria-hidden="true">— ◇ —</span></div></aside>
-    <div className={styles.content}>
+  return <main className={`${shell.stage} ${shell.overviewStage} ${shell.responsiveStage} ${styles.stage}`}><div className={`${shell.layout} ${shell.overviewLayout} ${shell.responsiveLayout}`}>
+    <aside className={`ds-card ${shell.navigation} ${shell.overviewNavigation}`}><h2 className="text-ds-h3">Writer Studio</h2><WriterStudioNav active="comments" /></aside>
+    <div className={styles.content} data-conversation-open={conversationOpen}>
       <section className={styles.inbox} aria-label="กล่องความคิดเห็น">
-        <header className={styles.heading}><Icon icon={faComment} /><div><h1>ความคิดเห็น</h1><p>จัดการความคิดเห็นจากผู้อ่าน และติดตามบทสนทนาในทุกเรื่อง</p></div></header>
+        <header className={styles.heading}><Icon icon={faComment} /><div><h1 ref={inboxHeading} tabIndex={-1}>ความคิดเห็น</h1><p>จัดการความคิดเห็นจากผู้อ่าน และติดตามบทสนทนาในทุกเรื่อง</p></div></header>
         <div className={styles.tabs} role="group" aria-label="กลุ่มความคิดเห็น">{tabs.map(([id, label]) => <button key={id} type="button" aria-pressed={tab === id} className={`${styles.statusCard} ${styles[id]} ${tab === id ? styles.activeTab : ""}`} onClick={() => { setTab(id); setPage(1); }}><Icon icon={faComment} /><span><span>{label}</span><strong>{counts[id]}</strong></span><Icon icon={faChevronRight} /></button>)}</div>
         <div className={styles.filters}><label>เลือกเรื่อง<select className="ds-input" aria-label="เลือกเรื่อง" value={projectId} onChange={event => { setProjectId(event.target.value); setScope(null); setPage(1); }}><option value="all">ทุกเรื่อง</option>{commentProjects.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label><label>เรียงตาม<select className="ds-input" aria-label="เรียงลำดับความคิดเห็น" value={sort} onChange={event => { setSort(event.target.value); setPage(1); }}><option value="latest">ล่าสุด</option><option value="oldest">เก่าสุด</option><option value="messages">ข้อความมากที่สุด</option></select></label><label>แสดง<select className="ds-input" aria-label="จำนวนรายการต่อหน้า" value={pageSize} onChange={event => { setPageSize(Number(event.target.value)); setPage(1); }}>{[30, 50, 100].map(value => <option key={value} value={value}>{value} รายการ</option>)}</select></label></div>
         {scope && <div className={styles.scopeNotice}><span>ความคิดเห็นทั้งหมดของตอนที่ {scope.chapter}</span><button type="button" onClick={() => { setScope(null); setPage(1); }}>ดูทุกกระทู้ของเรื่อง</button></div>}
         <div className={styles.list}>{filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize).map(item => {
           const book = commentProjects.find(value => value.id === item.project)!;
-          return <button key={item.id} type="button" className={`${styles.listItem} ${item.id === selectedId ? styles.selected : ""}`} aria-pressed={item.id === selectedId} onClick={() => selectComment(item)}>
+          return <button key={item.id} type="button" className={`${styles.listItem} ${item.id === selectedId ? styles.selected : ""}`} aria-pressed={item.id === selectedId} onClick={event => selectComment(item, event.currentTarget)}>
             <Image src={book.cover} alt="" width={72} height={88} sizes="72px" /><span className={styles.preview}><span className={styles.previewTitle}><strong>{book.title}</strong><span className={styles.chapterChip}>{item.chapter === null ? "ระดับเรื่อง" : scopeLabel(item)}</span></span><span className={styles.metadata}><Image src={item.avatar} alt="" width={20} height={20} sizes="20px" />{item.author} · {timeAgo(activityAge(item))}</span><span className={styles.excerpt}>{item.text}</span></span>
             <span className={styles.listStatus}><span className={`${styles.statusBadge} ${isUnread(item) ? styles.unread : isPending(item) ? styles.waiting : styles.done}`}>{isUnread(item) ? "ยังไม่อ่าน" : isPending(item) ? "รอจัดการ" : "จัดการแล้ว"}</span><span><Icon icon={faComment} />{item.replies.length + 1} ข้อความ</span></span>
           </button>;
@@ -120,7 +135,8 @@ export default function WriterComments() {
         <div className={styles.listFooter}><span>แสดง {filtered.length ? (currentPage - 1) * pageSize + 1 : 0}–{Math.min(currentPage * pageSize, filtered.length)} จาก {filtered.length} กระทู้</span></div>
         <nav className={styles.pagination} aria-label="หน้ารายการความคิดเห็น"><button type="button" aria-label="หน้าก่อนหน้า" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}><Icon icon={faChevronLeft} /></button>{pageNumbers.map((value, index) => <span key={value}>{index > 0 && value - pageNumbers[index - 1] > 1 && <span aria-hidden="true">…</span>}<button type="button" aria-current={currentPage === value ? "page" : undefined} onClick={() => setPage(value)}>{value}</button></span>)}<button type="button" aria-label="หน้าถัดไป" disabled={currentPage === pages} onClick={() => setPage(currentPage + 1)}><Icon icon={faChevronRight} /></button></nav>
       </section>
-      <section ref={detailRef} className={styles.conversation} aria-label={`บทสนทนาของ ${selected.author}`}>
+      <section className={styles.conversation} aria-label={`บทสนทนาของ ${selected.author}`}>
+        <button ref={backRef} type="button" className={`ds-button-secondary ${styles.backToInbox}`} onClick={() => showInbox()}><Icon icon={faChevronLeft} />กลับไปยังรายการความคิดเห็น</button>
         <header className={styles.storyHeader}><Image src={project.cover} alt={`ปก ${project.title}`} width={64} height={84} sizes="64px" /><div><div className={styles.detailTitle}><h2>{project.title}{selected.chapter !== null && ` · ตอนที่ ${selected.chapter}`}</h2><span className={`${styles.statusBadge} ${isUnread(selected) ? styles.unread : isPending(selected) ? styles.waiting : styles.done}`}>{isUnread(selected) ? "ยังไม่อ่าน" : isPending(selected) ? "รอจัดการ" : "จัดการแล้ว"}</span></div><p>{selected.chapter === null ? "ความคิดเห็นระดับเรื่อง · " : ""}กระทู้โดย {selected.author} · {selected.replies.length + 1} ข้อความ</p></div></header>
         <div className={styles.threadNavigation}>{selected.chapter !== null && <>
           {readableEpisode ? <Link className="ds-button-secondary" href={`/read/episode?title=${encodeURIComponent(project.title)}&episode=${selected.chapter}`}><Icon icon={faArrowUpRightFromSquare} />เปิดตอนที่ {selected.chapter}</Link> : <button type="button" className="ds-button-secondary" onClick={() => openFeature(`เปิดตอนที่ ${selected.chapter}`, `reader/${selected.project}/${selected.chapter}`)}><Icon icon={faArrowUpRightFromSquare} />เปิดตอนที่ {selected.chapter}</button>}

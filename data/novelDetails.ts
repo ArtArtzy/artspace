@@ -7,6 +7,7 @@ import { discoverySections } from "@/data/discoverySections";
 import additionalCatalogBooks from "@/data/additionalCatalogBooks.json";
 import type { BookRating } from "@/data/bookRatings";
 import { getStoryChatSample } from "@/data/storyChatSamples";
+import { getSampleChapterTitle } from "@/data/sample-chapter-titles";
 import { storyIntroductions } from "@/data/storyIntroductions";
 import { resolveStoryStatus } from "@/data/storyStatus";
 import { normalizeSecondaryCategories } from "@/data/storyCategories";
@@ -79,35 +80,6 @@ const genreSynopses: Record<string, string> = {
   ยูริ: "เมื่อ ‘พิมพ์’ ย้ายกลับมาอยู่บ้านริมทะเล เธอได้พบกับ ‘อุ่น’ นักวาดภาพผู้มองเห็นสีสันในวันที่เธอเห็นเพียงความว่างเปล่า จากการช่วยกันฟื้นฟูสตูดิโอเล็ก ๆ กลายเป็นความผูกพันที่ค่อย ๆ เติบโต ท่ามกลางคลื่นลม ความฝัน และคำสัญญาว่าครั้งนี้จะไม่ปล่อยมือกันง่าย ๆ",
 };
 
-const chapterNames = [
-  "จดหมายจากวันพรุ่งนี้",
-  "เข็มทิศที่ไม่ชี้ทิศเหนือ",
-  "ผู้มาเยือนหลังฝน",
-  "แผนที่ที่หายไป",
-  "ประตูอีกด้านของเมือง",
-  "คำสัญญาใต้แสงดาว",
-  "เสียงกระซิบในห้องสมุด",
-  "ก่อนตะวันลับขอบฟ้า",
-  "บนเส้นทางที่ไม่รู้จัก",
-  "ความลับของคนเดินทาง",
-  "วันที่เราได้พบกัน",
-  "ดาวดวงสุดท้าย",
-  "ชื่อที่ถูกลืม",
-  "ระหว่างความจริงกับความฝัน",
-  "คืนที่โลกเงียบงัน",
-  "ใต้ฟ้าเดียวกัน",
-  "ร่องรอยบนกระดาษ",
-  "เมื่อคำตอบอยู่ใกล้กว่าที่คิด",
-  "คนที่ยังรออยู่",
-  "การเดินทางครั้งใหม่",
-  "แสงจากความมืด",
-  "คำสัญญาในวันนั้น",
-  "เส้นทางที่แตกต่าง",
-  "เราจะได้พบกันอีกไหม",
-  "ก่อนพระอาทิตย์ตก",
-  "ความจริงที่ถูกซ่อนไว้",
-];
-
 export function getCatalogBookSummary(book: CategoryBook) {
   const status = resolveStoryStatus(book);
   return {
@@ -176,7 +148,7 @@ export function getNovelDetails(requestedTitle: string, requestedMode?: ReadMode
     const chatChapter = chatSample?.chapters[number - 1];
     const episode = {
       number,
-      title: chatChapter?.title ?? chapterNames[(number - 1) % chapterNames.length],
+      title: chatChapter?.title ?? getSampleChapterTitle(number),
       chat: chatSample && chatChapter ? { ...chatChapter, participants: chatSample.participants } : undefined,
       date: date.toISOString().slice(0, 10),
       locked: summary.hasLockedEpisodes && number === count,

@@ -3,6 +3,7 @@ export const readerSetupHiddenKey = "arnspace-reader-setup-hidden";
 export const readerDisplayNameKey = "arnspace-reader-display-name";
 export const readerAccountName = "gg-74201693519339";
 export const selectedGenresStorageKey = "arnspace-selected-genres";
+export const manageFavoriteGenresParam = "manage-genres";
 export const maxReaderDisplayNameLength = 60;
 export const maxReaderBioLength = 10_000;
 export const maxReaderBioImages = 4;

@@ -57,7 +57,6 @@
 @media (max-width: 480px) { .dialog { padding: 20px; } }
 /* The profile overview supports the responsive layout. */
 :global(body):has(.page)::before { display: none; }
-.page + :global([data-desktop-only-notice]) { display: none; }
 @media (max-width: 1100px) {
   .page :global(footer) > div { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 24px 16px; }
 }

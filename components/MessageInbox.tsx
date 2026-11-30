@@ -163,13 +163,13 @@ function MessageConversation({ thread, profile, isBlocked, onBlockChange, onSend
   );
 }
 
-export default function MessageInbox({ initialThreadId, recipient, readerRecipient = false }: { initialThreadId?: string; recipient?: { slug: string; name: string; avatar: string }; readerRecipient?: boolean }) {
+export default function MessageInbox({ initialThreadId, recipient, readerRecipient = false }: { initialThreadId?: string; recipient?: Pick<InboxThread, "id" | "name" | "avatar">; readerRecipient?: boolean }) {
   const blockedContacts = useBlockedMessageContacts();
   const { reader, writers } = usePostingIdentity();
   const existingThread = inboxThreads.find(thread => thread.id === initialThreadId)
     ?? (recipient && inboxThreads.find(thread => thread.name.toLowerCase() === recipient.name.toLowerCase()));
   const newThread = readerRecipient ? createContactThread(readerThreadId, reader.name, reader.avatar)
-    : recipient && !existingThread ? createContactThread(`writer-${recipient.slug}`, recipient.name, recipient.avatar) : undefined;
+    : recipient && !existingThread ? createContactThread(recipient.id, recipient.name, recipient.avatar) : undefined;
   const initialThread = existingThread ?? newThread;
   const [savedThreads, setThreads] = useState(() => newThread ? [newThread, ...inboxThreads] : inboxThreads);
   const threads = readerRecipient ? savedThreads.map(thread => thread.id === readerThreadId ? { ...thread, name: reader.name, avatar: reader.avatar } : thread) : savedThreads;

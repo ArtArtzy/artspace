@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { faArrowRotateLeft, faArrowRotateRight, faBold, faEraser, faHeading, faImage, faItalic, faLink, faListOl, faListUl, faUnderline } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import CommentEmojiPicker from "@/components/CommentEmojiPicker";
+import { prepareInlineImage } from "@/data/inline-image";
 import { cleanReaderBioMarkup, maxReaderBioImages, maxReaderBioLength, readerBioHtml, readRichTextLink, type ReaderBio, type ReaderBioImage } from "@/data/reader-preferences";
 import styles from "./RichTextEditor.module.css";
 
@@ -28,24 +29,6 @@ const textColors = [
 const control = "ds-button-secondary min-h-11 gap-ds-2 px-ds-3 disabled:opacity-50";
 const select = "ds-input min-h-11 max-w-full px-ds-2 text-ds-body-sm";
 
-async function prepareImage(file: File): Promise<ReaderBioImage> {
-  const url = URL.createObjectURL(file);
-  try {
-    const image = new window.Image();
-    image.src = url;
-    await image.decode();
-    const scale = Math.min(1, 960 / Math.max(image.naturalWidth, image.naturalHeight));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
-    const context = canvas.getContext("2d");
-    if (!context) throw new Error("Image canvas unavailable");
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    return { src: canvas.toDataURL("image/webp", 0.8), width: canvas.width, height: canvas.height };
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
 
 export function RichTextContent({ value, synopsis = false }: { value: ReaderBio; synopsis?: boolean }) {
   return <div className={`${styles.document} ${synopsis ? styles.synopsis : ""}`} dangerouslySetInnerHTML={{ __html: readerBioHtml(value, false, synopsis ? "รูปประกอบเรื่องย่อ" : undefined) }} />;
@@ -183,7 +166,7 @@ export default function RichTextEditor({ bio, onChange, onBusyChange, synopsis =
     const insertionPoint = selection.current?.cloneRange() ?? null;
     onBusyChange(true);
     setBusy(true);
-    const results = await Promise.allSettled(candidates.slice(0, remaining).map(prepareImage));
+    const results = await Promise.allSettled(candidates.slice(0, remaining).map((file) => prepareInlineImage(file)));
     if (!active.current) return;
     selection.current = insertionPoint;
     const range = restoreSelection();

@@ -11,10 +11,12 @@ import { ProfileBioContent } from "@/components/ProfileBioEditor";
 import ProfilePenNames from "@/components/ProfilePenNames";
 import ProfileWrittenWorks from "@/components/ProfileWrittenWorks";
 import PublicProfileBadges from "@/components/PublicProfileBadges";
+import PublicProfileActions from "@/components/PublicProfileActions";
 import usePostingIdentity from "@/components/usePostingIdentity";
 import { getDiscussionReaderProfile } from "@/data/discussionReaderProfiles";
 import { profileBadges } from "@/data/profileBadges";
-import { readReaderBio, sampleReaderBio, type ReaderBio } from "@/data/reader-preferences";
+import { messagesHref } from "@/data/reader-messages";
+import { readReaderBio, readerAccountName, sampleReaderBio, type ReaderBio } from "@/data/reader-preferences";
 import { findDraftWriter } from "@/data/reader-profile";
 import { readManagedPreviewProjects } from "@/data/writer-drafts";
 import { getWriterFollowedAt, isWriterFollowed, subscribeWriterFollows } from "@/data/writer-follows";
@@ -38,6 +40,13 @@ export default function DiscussionReaderProfile({ name, avatar, localAuthor, wri
   const displayName = profile?.name ?? name;
   const image = profile?.avatar ?? avatar;
   const role = writer ? "นักเขียน" : "ผู้อ่าน";
+  const profileParams = new URLSearchParams({ name });
+  const messageParams = new URLSearchParams({ reader: isLocalReader ? readerAccountName : displayName });
+  if (localAuthor) profileParams.set("local", "1");
+  if (image.startsWith("/images/")) {
+    profileParams.set("avatar", image);
+    messageParams.set("avatar", image);
+  }
   const [projects, setProjects] = useState<WriterPreviewProject[]>([]);
   const [savedBio, setSavedBio] = useState<ReaderBio | null>(null);
   const [localFollowing, setLocalFollowing] = useState<ProfileWriter[] | null>(null);
@@ -85,6 +94,12 @@ export default function DiscussionReaderProfile({ name, avatar, localAuthor, wri
               <h1 className="text-ds-h2" id="discussion-profile-name">{displayName}</h1>
               <p className="mt-ds-1 text-ds-body-sm text-arn-accent-soft">{role}</p>
             </div>
+            <PublicProfileActions
+              messageHref={`${messagesHref}?${messageParams}`}
+              name={displayName}
+              path={`/readers?${profileParams}`}
+              readerId={writer ? undefined : isLocalReader ? readerAccountName : name}
+            />
           </div>
         </section>
         <section aria-labelledby="discussion-profile-bio" className="ds-card space-y-ds-2 p-ds-4">
@@ -115,7 +130,7 @@ export default function DiscussionReaderProfile({ name, avatar, localAuthor, wri
         </section>
         {writer && (
           <>
-            <ProfilePenNames drafts={[]} projects={publishedWorks} publicPreview writers={[writer]} />
+            <ProfilePenNames drafts={[]} projects={publishedWorks} publicPath={`/readers?${profileParams}`} publicPreview writers={[writer]} />
             <ProfileWrittenWorks drafts={[]} projects={publishedWorks} publicPreview writers={[writer]} />
           </>
         )}

@@ -13,12 +13,12 @@ const groups = [
   { name: "กิจกรรมและสิ่งของ", emojis: "🎉 🎊 🎈 🎁 🎀 🎂 🏆 🥇 🥈 🥉 🎯 🎮 🎲 🧩 🎨 🎬 🎤 🎧 🎼 🎵 🎶 🎹 🎸 ⚽ 🏀 🏐 🎾 🏸 🚀 ✈️ 🚗 🚲 🏡 🏰 📚 📖 📕 📗 📘 📙 📓 📝 ✏️ 🖊️ 🖋️ 🖌️ 💡 🔍 📷 💻 📱 ⌨️ 💌 📩 📬 🔔 ⏰ ⏳ 🔑 💎 👑 ✅ ☑️ ❌ ❓ ❗ 💲 🔖" },
 ];
 
-type EmojiPickerProps = { showLabel?: boolean; inline?: boolean } & (
+type EmojiPickerProps = { showLabel?: boolean; inline?: boolean; closeOnInsert?: boolean } & (
   | { onInsert: (emoji: string) => void; value?: never; onChange?: never; inputRef?: never; maxLength?: never }
   | { onInsert?: never; value: string; onChange: (value: string) => void; inputRef: RefObject<HTMLTextAreaElement | null>; maxLength?: number }
 );
 
-export default function CommentEmojiPicker({ value = "", onChange, onInsert, inputRef, showLabel = false, maxLength = 1000, inline = false }: EmojiPickerProps) {
+export default function CommentEmojiPicker({ value = "", onChange, onInsert, inputRef, showLabel = false, maxLength = 1000, inline = false, closeOnInsert = false }: EmojiPickerProps) {
   const [open, setOpen] = useState(false);
   const [category, setCategory] = useState(0);
   const pickerId = useId();
@@ -44,6 +44,7 @@ export default function CommentEmojiPicker({ value = "", onChange, onInsert, inp
     const next = value.slice(0, start) + emoji + value.slice(end);
     if (next.length > maxLength) return;
     onChange?.(next);
+    if (closeOnInsert) setOpen(false);
     const cursor = start + emoji.length;
     selection.current = { start: cursor, end: cursor };
     requestAnimationFrame(() => { inputRef?.current?.focus(); inputRef?.current?.setSelectionRange(cursor, cursor); });

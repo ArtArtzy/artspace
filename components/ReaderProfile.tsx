@@ -4,8 +4,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faBookOpen, faUsers, faStar, faPen, faEye, faChevronRight, faCheck, faShareNodes, faAward, faLock, faCrown, faHeart, faRainbow, faCalendarDays, faCamera, faEnvelope } from '@fortawesome/free-solid-svg-icons';
-import TopMenu from '@/components/TopMenu';
+import { faBookOpen, faUsers, faStar, faPen, faEye, faChevronRight, faCheck, faAward, faLock, faCrown, faHeart, faRainbow, faCalendarDays, faCamera } from '@fortawesome/free-solid-svg-icons';
+import CompactPageHeader from '@/components/CompactPageHeader';
 import Footer from '@/components/Footer';
 import CategoryFilter, { defaultGenreSelection, selectableGenreLabels } from '@/components/CategoryFilter';
 import ProfileBioEditor, { ProfileBioContent } from '@/components/ProfileBioEditor';
@@ -19,7 +19,8 @@ import ProfilePenNames from './ProfilePenNames';
 import ProfileWrittenWorks from './ProfileWrittenWorks';
 import { prepareProfilePhoto, saveReaderIdentityDetails } from '@/data/reader-profile';
 import { messagesHref } from '@/data/reader-messages';
-import { maxReaderBioLength, maxReaderDisplayNameLength, maxSelectedGenres, readReaderBio, readStoredGenres, readerAccountName, sampleReaderBio, saveReaderBio, saveReaderGenres, selectedGenresStorageKey } from '@/data/reader-preferences';
+import PublicProfileActions from '@/components/PublicProfileActions';
+import { manageFavoriteGenresParam, maxReaderBioLength, maxReaderDisplayNameLength, maxSelectedGenres, readReaderBio, readStoredGenres, readerAccountName, sampleReaderBio, saveReaderBio, saveReaderGenres, selectedGenresStorageKey } from '@/data/reader-preferences';
 import { getWriterFollowedAt, isWriterFollowed, subscribeWriterFollows } from '@/data/writer-follows';
 import type { FollowingWriter } from '@/data/writerPortfolio';
 
@@ -108,7 +109,6 @@ export default function ReaderProfile({ writerDirectory }: { writerDirectory: Pr
   const [editor, setEditor] = useState<'reader' | 'bio' | null>(null);
   const [imagesLoading, setImagesLoading] = useState(false);
   const [editError, setEditError] = useState('');
-  const [publicFollowing, setPublicFollowing] = useState(false);
   const [preview, setPreview] = useState(false);
   const [writtenDrafts, setWrittenDrafts] = useState<WriterDraft[]>([]);
   const [writerProjects, setWriterProjects] = useState<WriterPreviewProject[]>(previewWriterProjects);
@@ -116,6 +116,7 @@ export default function ReaderProfile({ writerDirectory }: { writerDirectory: Pr
   const visibleFollowedWriters = preview ? followedWriters : followedWriters?.slice(0, profilePreviewCount);
   const visibleBadges = preview ? badges.filter(badge => badge.earned) : badges.slice(0, profilePreviewCount);
   const [favoriteGenres, setFavoriteGenres] = useState(sampleGenres);
+  const [openGenreManager, setOpenGenreManager] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const editTrigger = useRef<HTMLElement | null>(null);
   const profilePhotoInput = useRef<HTMLInputElement>(null);
@@ -151,6 +152,12 @@ export default function ReaderProfile({ writerDirectory }: { writerDirectory: Pr
       if (event.key === selectedGenresStorageKey || event.key === null) syncGenres();
     }
     syncGenres();
+    const url = new URL(window.location.href);
+    if (url.searchParams.has(manageFavoriteGenresParam)) {
+      url.searchParams.delete(manageFavoriteGenresParam);
+      window.history.replaceState(null, '', url);
+      setOpenGenreManager(true);
+    }
     window.addEventListener('storage', onStorage);
     window.addEventListener('pageshow', syncGenres);
     return () => {
@@ -227,13 +234,25 @@ export default function ReaderProfile({ writerDirectory }: { writerDirectory: Pr
     setFavoriteGenres(genres);
     saveReaderGenres(genres);
   }
+  const publicProfileParams = new URLSearchParams({ name: reader.name, local: '1' });
+  if (reader.avatar.startsWith('/images/')) publicProfileParams.set('avatar', reader.avatar);
+  const profileTitle = preview ? 'โปรไฟล์ผู้อ่าน' : 'โปรไฟล์ของฉัน';
+
   return (
-    <div className={`ds-page-shell min-h-screen pt-[82px] ${styles.page}`}>
-      <TopMenu fixed />
+    <div className={`ds-page-shell min-h-screen ${styles.page}`}>
+      <CompactPageHeader
+        backHref="/"
+        backLabel="กลับไปหน้าก่อนหน้า"
+        brandHref="/"
+        browserBack
+        context={profileTitle}
+        title={reader.name}
+        sticky
+      />
       <UnbuiltPageGuard>
         <main className={styles.container}>
           <div className={styles.toolbar}>
-            <h1 className="text-ds-h2">{preview ? 'โปรไฟล์ผู้อ่าน' : 'โปรไฟล์ของฉัน'}</h1>
+            <h1 className="text-ds-h2">{profileTitle}</h1>
           </div>
           {preview && <div className={styles.previewBar}>กำลังดูตัวอย่างโปรไฟล์สาธารณะ<button onClick={() => setPreview(false)} className="ds-button-secondary px-4 py-2">กลับไปจัดการโปรไฟล์</button></div>}
           <section className={`ds-card ${styles.hero}`} aria-label="ข้อมูลผู้อ่าน">
@@ -243,15 +262,12 @@ export default function ReaderProfile({ writerDirectory }: { writerDirectory: Pr
               <div className={styles.bio}><h2 className="text-ds-h2">{reader.name}</h2><p className="mt-ds-1 text-ds-body-sm text-arn-subtle">@{readerAccountName}</p><p className="mt-ds-2 text-ds-meta text-arn-subtle"><FontAwesomeIcon aria-hidden="true" icon={faCalendarDays} className="mr-ds-2" />เข้าร่วม ArnSpace ตุลาคม 2026</p></div>
               {!preview && <div className={styles.actions}><button aria-haspopup="dialog" onClick={event => openEdit(event.currentTarget)} className="ds-button-primary" type="button"><FontAwesomeIcon aria-hidden="true" icon={faPen} />แก้ไขโปรไฟล์</button><button className="ds-button-secondary" onClick={() => setPreview(true)}><FontAwesomeIcon aria-hidden="true" icon={faEye} />ดูตัวอย่างหน้าสาธารณะ</button></div>}
               {preview && (
-                <div className={styles.actions}>
-                  <button className="ds-button-primary" aria-pressed={publicFollowing} onClick={() => setPublicFollowing(value => !value)} type="button">
-                    <FontAwesomeIcon aria-hidden="true" icon={publicFollowing ? faCheck : faUsers} />{publicFollowing ? 'กำลังติดตาม' : 'ติดตาม'}
-                  </button>
-                  <Link className="ds-button-secondary" href={`${messagesHref}?reader=${encodeURIComponent(readerAccountName)}`}>
-                    <FontAwesomeIcon aria-hidden="true" icon={faEnvelope} />ส่งข้อความ
-                  </Link>
-                  <button className="ds-button-secondary" type="button"><FontAwesomeIcon aria-hidden="true" icon={faShareNodes} />แชร์โปรไฟล์</button>
-                </div>
+                <PublicProfileActions
+                  messageHref={`${messagesHref}?reader=${encodeURIComponent(readerAccountName)}`}
+                  name={reader.name}
+                  path={`/readers?${publicProfileParams}`}
+                  readerId={readerAccountName}
+                />
               )}
             </div>
           </section>
@@ -280,8 +296,15 @@ export default function ReaderProfile({ writerDirectory }: { writerDirectory: Pr
               {!preview && (
                 <section aria-labelledby="profile-genres-title" className="ds-card p-ds-4">
                   <div className={styles.sectionTitle}>
-                    <h2 className="text-ds-h3" id="profile-genres-title">แนวที่ชอบ</h2>
-                    <CategoryFilter favoritesLabel="จัดการ" onSelectGenres={selectFavoriteGenres} selected="" selectedGenres={favoriteGenres} />
+                    <h2 className="scroll-mt-24 text-ds-h3" id="profile-genres-title">แนวที่ชอบ</h2>
+                    <CategoryFilter
+                      favoritesLabel="จัดการ"
+                      openRequested={openGenreManager}
+                      onOpen={() => setOpenGenreManager(false)}
+                      onSelectGenres={selectFavoriteGenres}
+                      selected=""
+                      selectedGenres={favoriteGenres}
+                    />
                   </div>
                   {favoriteGenres.length > 0 ? (
                     <ul className="flex flex-wrap gap-ds-2">

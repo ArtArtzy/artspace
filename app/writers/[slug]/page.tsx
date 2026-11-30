@@ -1,19 +1,18 @@
 import { faFacebookF, faInstagram, faXTwitter } from "@fortawesome/free-brands-svg-icons";
-import { faArrowUpRightFromSquare, faCalendarDays, faEnvelope, faFeatherPointed, faIdCard, faUsers } from "@fortawesome/free-solid-svg-icons";
+import { faArrowUpRightFromSquare, faCalendarDays, faEnvelope, faIdCard, faUsers } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import CompactPageHeader from "@/components/CompactPageHeader";
 import Footer from "@/components/Footer";
-import PenNameCard from "@/components/PenNameCard";
+import PublicPenNames from "@/components/PublicPenNames";
+import PublicProfileActions from "@/components/PublicProfileActions";
 import PublicProfileBadges from "@/components/PublicProfileBadges";
 import profileStyles from "@/components/ReaderProfile.module.css";
 import WriterPortfolioWorks from "@/components/WriterPortfolioWorks";
-import WriterProfileFollow from "@/components/WriterProfileFollow";
 import { messagesHref } from "@/data/reader-messages";
 import { profileBadges } from "@/data/profileBadges";
-import WriterProfileShare from "@/components/WriterProfileShare";
 import { getWriterDirectory, getWriterPortfolio, portfolioNumber } from "@/data/writerPortfolio";
 
 type WriterProfilePageProps = {
@@ -69,45 +68,29 @@ export default async function WriterProfilePage({ params, searchParams }: Writer
                 </p>
               )}
             </div>
-            <div className={profileStyles.actions}>
-              <WriterProfileShare name={readerAccount.name} path={path} />
-            </div>
+            <PublicProfileActions messageHref={`${messagesHref}?${new URLSearchParams({ writer: readerAccount.slug })}`} name={readerAccount.name} path={path} />
           </div>
         </section>
 
         <div className="grid items-start gap-ds-4 xl:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)]">
           <div className="grid min-w-0 gap-ds-4">
-            <section aria-labelledby="writer-pen-names-title" className="ds-card space-y-ds-3 p-ds-4">
-              <h2 className="flex scroll-mt-6 items-center gap-ds-2 text-ds-h3" id="writer-pen-names-title"><FontAwesomeIcon aria-hidden="true" className="h-4 w-4 text-arn-accent-soft" icon={faFeatherPointed} /> นามปากกา</h2>
-              <ul className={`grid gap-ds-3 md:grid-cols-2 ${penNames.length === 3 ? "xl:grid-cols-3" : ""}`}>
-                {penNames.map(penName => (
-                  <PenNameCard
-                    avatar={penName.image}
-                    footer={(
-                      <div className="flex flex-wrap gap-ds-2 [&>*]:flex-1">
-                        <WriterProfileFollow author={penName.name} path={`${path}#writer-pen-names-title`} />
-                        <Link
-                          aria-label={`ส่งข้อความถึง ${penName.name}`}
-                          className="ds-button-secondary inline-flex min-h-11 items-center justify-center gap-ds-2 whitespace-nowrap px-ds-3 text-ds-body-sm"
-                          href={`${messagesHref}?${new URLSearchParams({ writer: readerAccount.slug, pen: penName.slug })}`}
-                        >
-                          <FontAwesomeIcon aria-hidden="true" icon={faEnvelope} /> ส่งข้อความ
-                        </Link>
-                      </div>
-                    )}
-                    href={penPath(penName.slug)}
-                    key={penName.slug}
-                    name={penName.name}
-                    stats={[
-                      { label: "งานเขียน", value: portfolioNumber.format(penName.workCount) },
-                      { label: "ยอดวิว", value: portfolioNumber.format(penName.views) },
-                      { label: "ยอดอ่าน", value: portfolioNumber.format(penName.reads) },
-                      { label: "ผู้ติดตาม", value: penName.followers ?? "—", title: penName.followers ? undefined : "ยังไม่มีข้อมูลผู้ติดตาม" },
-                    ]}
-                  />
-                ))}
-              </ul>
-            </section>
+            <PublicPenNames
+              id="writer-pen-names"
+              path={path}
+              penNames={penNames.map(penName => ({
+                avatar: penName.image,
+                href: penPath(penName.slug),
+                id: penName.slug,
+                messageHref: `${messagesHref}?${new URLSearchParams({ writer: readerAccount.slug, pen: penName.slug })}`,
+                name: penName.name,
+                stats: [
+                  { label: "งานเขียน", value: portfolioNumber.format(penName.workCount) },
+                  { label: "ยอดวิว", value: portfolioNumber.format(penName.views) },
+                  { label: "ยอดอ่าน", value: portfolioNumber.format(penName.reads) },
+                  { label: "ผู้ติดตาม", value: penName.followers ?? "—", title: penName.followers ? undefined : "ยังไม่มีข้อมูลผู้ติดตาม" },
+                ],
+              }))}
+            />
             <WriterPortfolioWorks
                 accountPath={path}
                 key={selectedPen?.slug ?? readerAccount.slug}

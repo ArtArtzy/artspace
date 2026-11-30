@@ -94,7 +94,7 @@ export default function Footer({ responsive = false }: { responsive?: boolean } 
 
           return (
             <div className={`min-w-0 max-md:border-b max-md:border-arn-border ${group.visibility ?? ""}`} key={group.visibility ?? group.title}>
-              <h2 className="text-ds-body-sm font-semibold text-arn-text md:max-xl:text-ds-h3 xl:mb-ds-1 xl:text-ds-body xl:font-semibold">
+              <h2 className="text-ds-body-sm font-semibold text-arn-text md:text-ds-body xl:mb-ds-1">
                 <span className="max-md:hidden">{group.title}</span>
                 <button
                   aria-controls={groupId}
@@ -111,7 +111,7 @@ export default function Footer({ responsive = false }: { responsive?: boolean } 
               </h2>
               <nav aria-label={group.title} className={`max-md:px-ds-1 max-md:pb-ds-3 ${isExpanded ? "" : "max-md:hidden"}`} id={groupId}>
                 {group.links.map((link) => (
-                  <Link className={`flex min-h-11 items-center text-ds-body-sm text-arn-muted transition hover:text-arn-accent-soft focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-arn-accent md:max-xl:min-h-8 md:max-xl:text-ds-body xl:min-h-0 ${responsive ? "" : "xl:block xl:overflow-hidden xl:text-ellipsis"}`} href={footerHrefs[link]} key={link}>
+                  <Link className={`flex min-h-11 items-center text-ds-body-sm text-arn-muted transition hover:text-arn-accent-soft focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-arn-accent md:max-xl:min-h-8 xl:min-h-0 ${responsive ? "" : "xl:block xl:overflow-hidden xl:text-ellipsis"}`} href={footerHrefs[link]} key={link}>
                     {link}
                   </Link>
                 ))}
@@ -130,7 +130,7 @@ export default function Footer({ responsive = false }: { responsive?: boolean } 
               </Link>
             ))}
           </div>
-          <p className="mt-ds-2 text-center text-ds-caption text-arn-muted max-md:w-full max-md:border-t max-md:border-arn-border max-md:pt-ds-4 md:max-xl:text-ds-body-sm xl:text-ds-meta xl:text-arn-subtle">© 2026 ARN SPACE. All rights reserved.</p>
+          <p className="mt-ds-2 text-center text-ds-caption text-arn-muted max-md:w-full max-md:border-t max-md:border-arn-border max-md:pt-ds-4 md:text-ds-meta xl:text-arn-subtle">© 2026 ARN SPACE. All rights reserved.</p>
         </div>
       </div>
       </footer>

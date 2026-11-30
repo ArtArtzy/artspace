@@ -4,7 +4,7 @@ import { useState } from "react";
 import { faShareNodes } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
-export default function WriterProfileShare({ path, name }: { path: string; name: string }) {
+export default function ProfileShare({ path, name }: { path: string; name: string }) {
   const [copied, setCopied] = useState(false);
   const [shareUrl, setShareUrl] = useState("");
 
@@ -25,9 +25,9 @@ export default function WriterProfileShare({ path, name }: { path: string; name:
 
   return (
     <>
-      <button className="ds-button-secondary" onClick={share} type="button">
+      <button className="ds-button-secondary whitespace-nowrap" onClick={share} type="button">
         <FontAwesomeIcon aria-hidden="true" icon={faShareNodes} />
-        {copied ? "คัดลอกลิงก์แล้ว" : "แชร์โปรไฟล์"}
+        <span aria-live="polite">{copied ? "คัดลอกลิงก์แล้ว" : "แชร์โปรไฟล์"}</span>
       </button>
       {shareUrl && <input aria-label="ลิงก์โปรไฟล์" className="ds-input min-h-11 w-full px-ds-3 text-ds-body-sm" onFocus={event => event.currentTarget.select()} readOnly value={shareUrl} />}
     </>

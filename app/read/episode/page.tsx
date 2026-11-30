@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import StoryReaderPage from "@/components/StoryReaderPage";
 import { getNovelDetails } from "@/data/novelDetails";
+import { readScheduleReturnHref } from "@/data/writer-schedule";
 import type { ReadModeId } from "@/components/ReadSubMenu";
 
 const modes: ReadModeId[] = ["novel", "fanfic", "cartoon"];
@@ -12,6 +13,7 @@ export default async function EpisodePage({
     title?: string | string[];
     episode?: string | string[];
     mode?: string | string[];
+    returnTo?: string | string[];
   }>;
 }) {
   const query = await searchParams;
@@ -30,5 +32,5 @@ export default async function EpisodePage({
   const episode = novel.episodes.find((item) => item.number === episodeNumber);
   if (!episode || episode.locked) notFound();
 
-  return <StoryReaderPage novel={novel} episode={episode} />;
+  return <StoryReaderPage novel={novel} episode={episode} scheduleBackHref={readScheduleReturnHref(query.returnTo)} />;
 }
