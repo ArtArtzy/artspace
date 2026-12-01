@@ -1,64 +1,85 @@
 "use client";
 
 import Image from "next/image";
-import { useId, useState } from "react";
-import { faArrowUpRightFromSquare, faLocationDot, faMicrophone, faPlay, faVideo } from "@fortawesome/free-solid-svg-icons";
+import { useEffect, useId, useRef, useState } from "react";
+import { faArrowUpRightFromSquare, faMicrophone, faPlay, faVideo } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { getChatMapUrl, getChatYouTubeId, writerChatMapStyles, type WriterChatExtraMedia, type WriterChatLocation, type WriterChatMapStyle, type WriterChatMessage, type WriterChatYouTube } from "@/data/writer-chat";
+import { getChatYouTubeId, getWriterChatSticker, writerChatLocationStyles, type WriterChatExtraMedia, type WriterChatLocation, type WriterChatLocationStyle, type WriterChatMessage, type WriterChatYouTube } from "@/data/writer-chat";
 import WriterChatVoiceEditor from "./WriterChatVoiceEditor";
 import styles from "./WriterChatAttachments.module.css";
 
 const field = "ds-input min-h-11 w-full min-w-0 px-ds-3 py-ds-2 text-ds-body";
-const control = "ds-button-secondary min-h-11 gap-ds-2 px-ds-3 text-ds-body-sm";
 const errorClass = "text-ds-body-sm text-[var(--arn-status-danger)]";
 export const writerChatAttachmentLabels = { photo: "รูปภาพ", sticker: "สติ๊กเกอร์", location: "ตำแหน่ง", voice: "ข้อความเสียง", youtube: "วิดีโอ YouTube" };
 
-function MapArtwork({ style, miniature = false }: { style: WriterChatMapStyle; miniature?: boolean }) {
-  return <span aria-hidden="true" className={`${styles.map} ${styles[style]} ${miniature ? styles.mini : ""} rounded-ds-md`}>
-    <span className={styles.pin}><FontAwesomeIcon icon={faLocationDot} /></span>
-  </span>;
+function LocationArtwork({ style, thumbnail = false }: { style: WriterChatLocationStyle; thumbnail?: boolean }) {
+  return (
+    <span className={`relative block w-full overflow-hidden bg-arn-soft ${thumbnail ? "aspect-[2/1] rounded-ds-sm" : "aspect-video"}`} aria-hidden="true">
+      <Image src={`/images/writer-chat/locations/map-${style}.webp`} alt="" fill sizes={thumbnail ? "152px" : "288px"} className="object-cover" />
+      {!thumbnail && <span className={styles.locationPin} data-location-style={style} />}
+    </span>
+  );
 }
 
-function LocationCard({ media, text, interactive }: { media: WriterChatLocation; text: string; interactive: boolean }) {
-  const href = interactive ? getChatMapUrl(media.mapUrl) : undefined;
+function LocationCard({ media, text }: { media: WriterChatLocation; text: string }) {
   return (
-    <div className="grid w-64 max-w-full min-w-0 gap-ds-1 p-ds-1">
-      <MapArtwork style={media.style} />
-      <span className="break-words text-ds-body font-medium">{media.name.trim() || "ตำแหน่ง"}</span>
-      {text.trim() && <span className="whitespace-pre-wrap break-words text-ds-body-sm text-arn-muted">{text}</span>}
-      {href && <a className={`${control} justify-self-start`} href={href} target="_blank" rel="noopener noreferrer">เปิด Google Maps <FontAwesomeIcon icon={faArrowUpRightFromSquare} aria-hidden="true" /></a>}
-    </div>
+    <span className={`${styles.location} grid w-72 min-w-0 max-w-full overflow-hidden rounded-ds-xl border text-left`}>
+      <LocationArtwork style={media.style} />
+      <span className="grid min-w-0 gap-ds-1 p-ds-3">
+        <span className="text-ds-caption text-arn-muted">สถานที่ในเรื่อง</span>
+        <span className="break-words text-ds-body font-semibold text-arn-text">{media.name.trim() || "ชื่อสถานที่"}</span>
+        {text.trim() && <span className="whitespace-pre-wrap break-words text-ds-body-sm text-arn-muted">{text}</span>}
+      </span>
+    </span>
   );
 }
 
 function YouTubeCard({ media, text, interactive }: { media: WriterChatYouTube; text: string; interactive: boolean }) {
   const [playing, setPlaying] = useState(false);
+  const player = useRef<HTMLIFrameElement>(null);
   const videoId = getChatYouTubeId(media.url);
-  const title = text.trim() || "วิดีโอ YouTube";
+  const caption = text.trim();
+  const title = caption || "วิดีโอ YouTube";
+
+  useEffect(() => {
+    if (playing) player.current?.focus({ preventScroll: true });
+  }, [playing]);
+
   if (!videoId) return <span className="text-ds-body-sm text-arn-muted">ยังไม่มีลิงก์ YouTube</span>;
+  const poster = (
+    <span className="relative grid justify-items-center gap-ds-2">
+      <span className={styles.videoDisc} aria-hidden="true"><FontAwesomeIcon icon={faPlay} className="size-4" /></span>
+      {interactive && <span className="text-ds-meta font-medium">เล่นวิดีโอ</span>}
+    </span>
+  );
   return (
-    <div className="grid w-72 max-w-full min-w-0 gap-ds-1 p-ds-1">
-      <span className="flex min-w-0 items-center gap-ds-2 break-words text-ds-body font-medium">
-        <FontAwesomeIcon icon={faVideo} aria-hidden="true" className="shrink-0 text-arn-accent-soft" /><span className="min-w-0">{title}</span>
-      </span>
-      {interactive && (
-        <>
-          {playing ? (
-            <iframe title={title} className="aspect-video min-h-[200px] w-full rounded-ds-md bg-arn-canvas" src={`https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1`} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
-          ) : (
-            <button type="button" className={`${control} justify-self-start`} onClick={() => setPlaying(true)}><FontAwesomeIcon icon={faPlay} aria-hidden="true" />เล่นวิดีโอ</button>
-          )}
-          <a href={`https://www.youtube.com/watch?v=${videoId}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-ds-2 justify-self-start rounded-ds-sm px-ds-2 text-ds-body-sm text-arn-accent-soft hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-arn-accent">เปิดใน YouTube <FontAwesomeIcon icon={faArrowUpRightFromSquare} aria-hidden="true" /></a>
-        </>
+    <span className={`${styles.videoCard} grid w-72 min-w-0 max-w-full overflow-hidden rounded-ds-xl border text-left`}>
+      {interactive ? playing ? (
+        <iframe ref={player} title={title} className="block aspect-video min-h-[200px] w-full bg-arn-canvas" src={`https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1`} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
+      ) : (
+        <button type="button" aria-label={caption ? `เล่นวิดีโอ ${caption}` : "เล่นวิดีโอ"} className={`${styles.videoPoster} ds-focus focus-visible:outline-offset-[-3px]`} onClick={() => setPlaying(true)}>
+          {poster}
+        </button>
+      ) : (
+        <span className={styles.videoPoster} aria-hidden="true">{poster}</span>
       )}
-    </div>
+      <span className="grid min-w-0 gap-ds-1 p-ds-2 sm:px-ds-3">
+        {caption && <span className="flex items-center gap-ds-1 text-ds-caption text-arn-muted"><FontAwesomeIcon icon={faVideo} aria-hidden="true" className="size-3" /> YouTube</span>}
+        <span className="break-words text-ds-body font-semibold text-arn-text">{title}</span>
+        {interactive && (
+          <a href={`https://www.youtube.com/watch?v=${videoId}`} target="_blank" rel="noopener noreferrer" className={`${styles.videoLink} ds-focus inline-flex min-h-11 items-center gap-ds-2 justify-self-start rounded-full px-ds-3 text-ds-meta text-arn-text hover:underline`}>
+            เปิดใน YouTube <FontAwesomeIcon icon={faArrowUpRightFromSquare} aria-hidden="true" className="size-3" />
+          </a>
+        )}
+      </span>
+    </span>
   );
 }
 
 export function WriterChatAttachment({ message, interactive = false }: { message: WriterChatMessage; interactive?: boolean }) {
   const media = message.media;
   if (!media) return null;
-  if (media.kind === "location") return <LocationCard media={media} text={message.text} interactive={interactive} />;
+  if (media.kind === "location") return <LocationCard media={media} text={message.text} />;
   if (media.kind === "youtube") return <YouTubeCard media={media} text={message.text} interactive={interactive} />;
   if (media.kind === "voice") return (
     <div className="grid w-64 max-w-full min-w-0 gap-ds-1 p-ds-1">
@@ -67,7 +88,17 @@ export function WriterChatAttachment({ message, interactive = false }: { message
     </div>
   );
   if (!media.image) return <span className="block px-ds-2 text-ds-body-sm text-arn-muted">ยังไม่ได้เลือก{writerChatAttachmentLabels[media.kind]}</span>;
-  return <Image {...media.image} alt={message.text.trim() || writerChatAttachmentLabels[media.kind]} unoptimized className={`block h-auto max-w-full ${media.kind === "sticker" ? "w-24" : "w-56 rounded-ds-md sm:w-72"}`} />;
+  const description = message.text.trim();
+  if (media.kind === "sticker") {
+    const sticker = getWriterChatSticker(media.image.src);
+    return <Image {...media.image} alt={sticker ? `สติ๊กเกอร์${sticker.collectionLabel} ${sticker.label}` : description || writerChatAttachmentLabels.sticker} unoptimized className="block h-auto w-24 max-w-full" />;
+  }
+  return (
+    <span data-chat-photo className="grid w-56 min-w-0 max-w-full gap-ds-1 sm:w-72">
+      <Image {...media.image} alt={description || writerChatAttachmentLabels.photo} unoptimized className="block h-auto w-full rounded-ds-md" />
+      {description && <span aria-hidden="true" className="whitespace-pre-wrap break-words px-ds-2 py-ds-1 text-ds-body-sm">{description}</span>}
+    </span>
+  );
 }
 
 export function WriterChatExtraFields({ media, text, onMediaChange, onTextChange, onBusyChange }: {
@@ -92,24 +123,30 @@ export function WriterChatExtraFields({ media, text, onMediaChange, onTextChange
     );
   }
 
-  const invalid = Boolean(media.mapUrl.trim() && !getChatMapUrl(media.mapUrl));
   return (
     <>
-      <LocationCard media={media} text="" interactive={false} />
-      <div className="grid grid-cols-2 gap-ds-2 sm:grid-cols-4" role="group" aria-label="รูปแบบแผนที่">
-        {(Object.keys(writerChatMapStyles) as WriterChatMapStyle[]).map((style) => (
-          <button key={style} type="button" aria-pressed={style === media.style} onClick={() => onMediaChange({ ...media, style })} className={`grid min-h-11 min-w-0 gap-ds-1 rounded-ds-md border p-ds-1 text-center text-ds-meta focus-visible:outline focus-visible:outline-2 focus-visible:outline-arn-accent ${style === media.style ? "border-arn-accent text-arn-accent-soft" : "border-arn-border text-arn-muted hover:border-arn-border-strong"}`}>
-            <MapArtwork style={style} miniature /><span>{writerChatMapStyles[style]}</span>
-          </button>
-        ))}
-      </div>
       <label htmlFor={`${id}-place`} className="text-ds-body-sm">ชื่อสถานที่</label>
-      <input id={`${id}-place`} className={field} maxLength={100} value={media.name} onChange={(event) => onMediaChange({ ...media, name: event.target.value })} />
+      <input id={`${id}-place`} className={field} maxLength={100} placeholder="เช่น ร้านชาริมคลอง" value={media.name} onChange={(event) => onMediaChange({ ...media, name: event.target.value })} />
       <label htmlFor={`${id}-description`} className="text-ds-body-sm">รายละเอียดสถานที่ (ไม่บังคับ)</label>
-      <input id={`${id}-description`} className={field} maxLength={300} value={text} onChange={(event) => onTextChange(event.target.value)} />
-      <label htmlFor={`${id}-map`} className="text-ds-body-sm">ลิงก์ Google Maps (ไม่บังคับ)</label>
-      <input id={`${id}-map`} type="text" inputMode="url" maxLength={2048} className={field} value={media.mapUrl} onChange={(event) => onMediaChange({ ...media, mapUrl: event.target.value })} aria-invalid={invalid} aria-describedby={invalid ? `${id}-map-error` : undefined} />
-      {invalid && <p id={`${id}-map-error`} className={errorClass}>กรุณาใช้ลิงก์แชร์จาก Google Maps</p>}
+      <textarea id={`${id}-description`} rows={2} className={`resize-y ${field}`} maxLength={300} value={text} onChange={(event) => onTextChange(event.target.value)} />
+      <div className="mt-ds-2 grid min-w-0 grid-cols-1 gap-ds-3 lg:grid-cols-[minmax(0,1fr)_18rem]">
+        <div className="grid min-w-0 grid-cols-1 content-start gap-ds-2">
+          <p id={`${id}-location-style`} className="text-ds-body-sm">บรรยากาศของการ์ด</p>
+          <div className="grid grid-cols-2 gap-ds-2 sm:grid-cols-4" role="group" aria-labelledby={`${id}-location-style`}>
+            {(Object.keys(writerChatLocationStyles) as WriterChatLocationStyle[]).map((style) => (
+              <button key={style} type="button" aria-pressed={style === media.style} onClick={() => onMediaChange({ ...media, style })}
+                className="ds-focus grid min-w-0 gap-ds-1 rounded-ds-md border border-arn-border bg-arn-soft p-ds-1 text-ds-meta text-arn-muted transition-colors hover:border-arn-border-strong aria-pressed:border-arn-accent aria-pressed:bg-arn-raised aria-pressed:text-arn-accent-soft">
+                <LocationArtwork style={style} thumbnail />
+                <span className="min-w-0 break-words px-ds-1">{writerChatLocationStyles[style]}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="grid min-w-0 grid-cols-1 content-start gap-ds-2">
+          <p className="text-ds-body-sm text-arn-muted">ตัวอย่างในแชต</p>
+          <LocationCard media={media} text={text} />
+        </div>
+      </div>
     </>
   );
 }

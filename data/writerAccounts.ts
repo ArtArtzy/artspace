@@ -124,6 +124,15 @@ const suggestedPens = featuredWriterAccounts.flatMap(account => account.penNames
 
 export const writerAccounts: WriterAccount[] = [
   ...featuredWriterAccounts,
+  {
+    slug: "plai-muek",
+    name: "ปลายหมึก",
+    image: "/images/writers/felixs.webp",
+    bio: "เขียนเรื่องของเพื่อนบ้าน บทสนทนาที่ได้ยินระหว่างทาง และเรื่องเล็ก ๆ ที่อยากเก็บไว้",
+    penNames: ["ปลายหมึก"],
+    earnedBadges: [],
+    followingPens: [],
+  },
   ...catalogWriters.accounts.map(({ mode, ...account }, index) => ({
     ...account,
     bio: sampleBios[mode][index % sampleBios[mode].length],
@@ -141,7 +150,8 @@ const accountsBySlug = new Map(writerAccounts.flatMap(account =>
 ));
 const catalogCredits: Record<string, string | undefined> = catalogWriters.credits;
 
-export function withCatalogPenName<T extends Pick<CategoryBook, "author" | "title" | "category">>(book: T): T & { legacyAuthor?: string } {
+export function withCatalogPenName<T extends Pick<CategoryBook, "author" | "title" | "category" | "mode" | "projectId">>(book: T): T & { legacyAuthor?: string } {
+  if (book.projectId) return book;
   const author = catalogCredits[getCatalogBookKey(book)];
   return author && author !== book.author ? { ...book, author, legacyAuthor: book.author } : book;
 }

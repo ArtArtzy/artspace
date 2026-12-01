@@ -7,19 +7,44 @@
 .document ol { list-style: decimal; }
 .document img { display: block; width: auto; height: auto; max-width: 100%; max-height: 384px; margin: 16px auto; border-radius: 8px; object-fit: contain; }
 .editor { min-height: min(300px, 45dvh); padding: 24px; border: 1px solid var(--arn-color-border); border-radius: 8px; background: var(--arn-color-surface-raised); color: var(--arn-color-text-primary); }
-.editor:focus-visible, .editor img[data-selected] { outline: 2px solid var(--arn-color-accent); outline-offset: 3px; }
+.editor:focus-visible, .editor [data-selected], .editor [data-captioned-image]:focus-visible { outline: 2px solid var(--arn-color-accent); outline-offset: 3px; }
 .editor:empty::before { content: "เริ่มเขียนแนะนำตัว…"; color: var(--arn-color-text-subtle); pointer-events: none; }
 .editor img { cursor: pointer; }
-.synopsis { color: var(--arn-color-text-primary); font-size: 15px; line-height: 1.85; }
-.synopsis.editor:empty::before { content: "เริ่มเขียนเรื่องย่อ…"; }
+.document [data-captioned-image] { display: block; width: fit-content; max-width: 100%; margin: 16px auto; border-radius: 8px; }
+.document [data-captioned-image] img { margin: 0 auto; }
+.document [data-image-caption]:not([hidden]) { display: block; padding: 8px 4px 0; font-size: 13px; font-weight: 400; line-height: 1.5; text-align: center; }
+.editor [data-captioned-image] { cursor: pointer; }
+.synopsis { color: var(--rich-text-ink, var(--arn-color-text-primary)); font-size: var(--reader-size, 15px); line-height: var(--reader-prose-line-height, 1.85); }
+.plainProse p { white-space: pre-wrap; }
+.synopsis :is(h3, h4) { color: var(--rich-text-ink, var(--arn-color-text-primary)); }
+.synopsis.editor:empty::before { content: "เริ่มเขียนแนะนำเรื่อง…"; }
+.proseEditor.editor:empty::before { content: "เขียนเนื้อเรื่อง…"; }
+.proseEditor [data-prose-insert] {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin-block: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--arn-color-border-strong);
+  border-radius: 8px;
+  background: var(--arn-color-surface);
+  color: var(--arn-color-text-primary);
+  cursor: pointer;
+  font-weight: 600;
+}
+.proseEditor [data-prose-insert]:hover { border-color: var(--arn-color-accent); }
+.proseEditor [data-prose-insert]:focus-visible { outline: 2px solid var(--arn-color-accent); }
 .synopsis :is(p, div, ul, ol, h3, h4, blockquote) + :is(p, div, ul, ol, h3, h4, blockquote) { margin-top: 16px; }
 .synopsis h3 { font-size: 24px; }
 .synopsis h4 { font-size: 18px; }
-.synopsis blockquote { border-inline-start: 3px solid var(--arn-color-border-strong); padding-inline-start: 16px; color: var(--arn-color-text-muted); }
+.synopsis blockquote { border-inline-start: 3px solid var(--arn-color-border-strong); padding-inline-start: 16px; color: var(--rich-text-ink, var(--arn-color-text-muted)); }
 .synopsis a { color: var(--arn-color-accent-soft); text-decoration: underline; text-underline-offset: 3px; }
 .synopsis font[size="2"] { font-size: 13px; }
 .synopsis font[size="3"] { font-size: 15px; }
 .synopsis font[size="4"] { font-size: 18px; }
 .synopsis font[size="5"] { font-size: 24px; }
 .synopsis font[size="6"] { font-size: 32px; }
+.synopsis font[face="Prompt"] { font-family: var(--font-prompt), sans-serif; }
+.synopsis font[face="Noto Sans Thai"] { font-family: var(--font-prose-sans), sans-serif; }
+.synopsis font[face="Noto Serif Thai"] { font-family: var(--font-prose-serif), serif; }
 @media (max-width: 640px) { .editor { padding: 12px; } }

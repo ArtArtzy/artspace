@@ -4,7 +4,7 @@ import { faChevronRight } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { categoryBooks, fanficFandomByCategory, type CategoryBook } from "@/data/categoryBooks";
+import { categoryBooks, formatCatalogFanficTitle, type CategoryBook } from "@/data/categoryBooks";
 import type { ReadModeId } from "@/components/ReadSubMenu";
 import BookCard from "@/components/BookCard";
 import CategoryFilter, { GenreIcon, selectableGenreLabels } from "@/components/CategoryFilter";
@@ -21,6 +21,8 @@ import { selectSwipeBooks } from "@/data/storyCovers";
 import { metricValue } from "@/data/storyMetrics";
 import { isAgeRestrictedGenre } from "@/data/reader-preferences";
 import { isWriterFollowed, subscribeWriterFollows } from "@/data/writer-follows";
+import { readPausedWriterProjectIds, subscribeWriterDrafts } from "@/data/writer-drafts";
+import { writerProjectForReader } from "@/data/writer-projects";
 import homeStyles from "@/app/GuestHome.module.css";
 
 const modeLabels: Record<ReadModeId, string> = {
@@ -59,7 +61,7 @@ function readCollectionHref(mode: ReadModeId, section: string, category?: string
 
 const staffPicks: Record<ReadModeId, string[]> = {
   novel: [
-    "ฝากกาแฟไว้ให้พรุ่งนี้", "The Clockwork Garden", "Lemon Days", "มังกรแห่งเกาะลอยฟ้า", "The Starless Archive", "แสงระหว่างบรรทัด", "Blood Moon", "Sky of Tomorrow",
+    "วันสีเลมอน", "ฝากกาแฟไว้ให้พรุ่งนี้", "The Clockwork Garden", "Lemon Days", "มังกรแห่งเกาะลอยฟ้า", "The Starless Archive", "แสงระหว่างบรรทัด", "Blood Moon",
     "จันทร์เหนือวังหลวง", "พันธนาการทิวลิป", "คดีเงาในคฤหาสน์หมอก", "สวนดอกไม้ของเรา", "น้ำตกคริสตัล", "ชีวิตที่สองของนักปรุงยา",
   ],
   fanfic: [
@@ -70,7 +72,7 @@ const staffPicks: Record<ReadModeId, string[]> = {
     "แฟนฟิคคอมเมดี้: ชมรมคนแพ้เกม (SEVENTEEN)", "แฟนฟิคลึกลับ: ทางออกที่ไม่มีในแผนที่ (Sherlock Holmes)",
   ],
   cartoon: [
-    "การ์ตูนยูริ: แชทจากร้านดอกไม้", "การ์ตูนแฟนตาซี: มังกรเหนือเมฆา", "การ์ตูนไซไฟ: นครโฮโลแกรม",
+    "Sky of Tomorrow", "การ์ตูนยูริ: แชทจากร้านดอกไม้", "การ์ตูนแฟนตาซี: มังกรเหนือเมฆา", "การ์ตูนไซไฟ: นครโฮโลแกรม",
     "การ์ตูนคอมเมดี้: ปาร์ตี้พันสายรุ้ง", "การ์ตูนลึกลับ: หอนาฬิกาคืนฝน", "การ์ตูนเกิดใหม่: ปราสาทบนฟ้า",
     "การ์ตูนอนิเมะ: เจ้าของร้านเวทมนตร์มือใหม่", "การ์ตูนแฟชั่นและไลฟ์สไตล์: สไตลิสต์คนใหม่ในเมืองเก่า",
     "การ์ตูนวาย: เจ้าของร้านแผ่นเสียง", "การ์ตูนเกมและโลกเสมือน: ก่อนโลกจะถูกรีเซ็ต",
@@ -243,9 +245,10 @@ function getBooksByCategory(category: string, mode: ReadModeId): ReadBook[] {
 
   return books.map((book) => {
     const title = getCatalogBookTitle(book);
-    return /\([^()]+\)\s*$/.test(title) ? book : {
+    const displayTitle = formatCatalogFanficTitle(title, category);
+    return displayTitle === title ? book : {
       ...book,
-      title: `${title} (${fanficFandomByCategory[category] ?? "Original Universe"})`,
+      title: displayTitle,
       linkTitle: book.title,
     };
   });
@@ -310,6 +313,23 @@ function followedBooksEmptyMessage(mode: ReadModeId) {
   return `ติดตามนักเขียนจากหน้ารายละเอียดเรื่องเพื่อดูผลงาน${modeLabels[mode]}ของพวกเขาที่นี่`;
 }
 
+function useAvailableReadBooks(mode: ReadModeId) {
+  const [paused, setPaused] = useState(() => new Set<string>());
+  useEffect(() => {
+    function sync() {
+      try { setPaused(readPausedWriterProjectIds()); }
+      catch { setPaused(new Set()); }
+    }
+    sync();
+    return subscribeWriterDrafts(sync);
+  }, []);
+
+  return (books: ReadBook[]) => paused.size ? books.filter((book) => {
+    const project = writerProjectForReader(book.linkTitle ?? book.title, mode);
+    return !project || !paused.has(project.id);
+  }) : books;
+}
+
 function ReadLanding({ mode, isLoggedIn, selectedGenres, onSelectGenres }: {
   mode: ReadModeId;
   isLoggedIn: boolean;
@@ -319,19 +339,20 @@ function ReadLanding({ mode, isLoggedIn, selectedGenres, onSelectGenres }: {
   const history = useReadingHistory(isLoggedIn, mode);
   const { byNewest, picked, ranking, trending } = landingBooks[mode];
   const followedBooks = useFollowedBooks(mode, isLoggedIn);
+  const availableBooks = useAvailableReadBooks(mode);
   const sectionHref = (section: ReadSectionId, category?: string) => readCollectionHref(mode, section, category);
 
   return (
     <div className={discoveryClass} id="read-discovery">
       {isLoggedIn && (
-        <ReadBookSection books={selectSwipeBooks(history)} emptyMessage="เรื่องที่คุณเปิดอ่านจะแสดงที่นี่" href={sectionHref("continue")} icon="bookmark" id="read-continue" mode={mode} title={sectionTitles.continue} />
+        <ReadBookSection books={selectSwipeBooks(availableBooks(history))} emptyMessage="เรื่องที่คุณเปิดอ่านจะแสดงที่นี่" href={sectionHref("continue")} icon="bookmark" id="read-continue" mode={mode} title={sectionTitles.continue} />
       )}
-      <ReadBookSection books={selectSwipeBooks(trending)} href={sectionHref("trending")} icon="flame" id="read-trending" mode={mode} title={sectionTitles.trending} />
-      <ReadBookSection books={ranking} icon="chart" id="read-top-20" mode={mode} ranked title="Top 20" />
+      <ReadBookSection books={selectSwipeBooks(availableBooks(trending))} href={sectionHref("trending")} icon="flame" id="read-trending" mode={mode} title={sectionTitles.trending} />
+      <ReadBookSection books={availableBooks(ranking)} icon="chart" id="read-top-20" mode={mode} ranked title="Top 20" />
       <ReadFeaturedThreads mode={mode} />
-      <ReadBookSection books={picked} href={sectionHref("staff-picks")} icon="sparkle" id="read-staff-picks" mode={mode} title={sectionTitles["staff-picks"]} />
+      <ReadBookSection books={availableBooks(picked)} href={sectionHref("staff-picks")} icon="sparkle" id="read-staff-picks" mode={mode} title={sectionTitles["staff-picks"]} />
       {isLoggedIn && (
-        <ReadBookSection books={selectSwipeBooks(followedBooks)} emptyMessage={followedBooksEmptyMessage(mode)} href={sectionHref("followed")} icon="users" id="read-followed" mode={mode} title={sectionTitles.followed} />
+        <ReadBookSection books={selectSwipeBooks(availableBooks(followedBooks))} emptyMessage={followedBooksEmptyMessage(mode)} href={sectionHref("followed")} icon="users" id="read-followed" mode={mode} title={sectionTitles.followed} />
       )}
       <section aria-labelledby="read-genre-picker" id="read-favorites" className="ds-section scroll-mt-24 border-arn-border-strong p-ds-3 md:px-ds-5 md:py-ds-4">
         <div className="flex items-start justify-between gap-ds-3">
@@ -359,7 +380,7 @@ function ReadLanding({ mode, isLoggedIn, selectedGenres, onSelectGenres }: {
       </section>
       {selectedGenres.map((category, index) => (
         <ReadBookSection
-          books={selectSwipeBooks(byNewest.filter((book) => book.category === category))}
+          books={selectSwipeBooks(availableBooks(byNewest.filter((book) => book.category === category)))}
           href={sectionHref("genre", category)}
           icon="genre"
           id={`read-favorite-${index + 1}`}
@@ -373,6 +394,7 @@ function ReadLanding({ mode, isLoggedIn, selectedGenres, onSelectGenres }: {
 }
 
 export function ReadSectionCollection({ mode, section, category, page }: { mode: ReadModeId; section: string; category?: string; page?: string }) {
+  const availableBooks = useAvailableReadBooks(mode);
   const isLoggedIn = useHomeAuth();
   const history = useReadingHistory(section === "continue" && isLoggedIn === true, mode);
   const followedBooks = useFollowedBooks(mode, section === "followed" && isLoggedIn === true);
@@ -425,7 +447,7 @@ export function ReadSectionCollection({ mode, section, category, page }: { mode:
       emptyMessage={emptyMessage}
       href={(number) => readCollectionHref(mode, section, section === "genre" ? category : undefined, number)}
       isLoggedIn={isLoggedIn}
-      items={membersOnly && isLoggedIn !== true ? undefined : books}
+      items={books && (!membersOnly || isLoggedIn === true) ? availableBooks(books) : undefined}
       membersOnly={membersOnly}
       page={collectionPage}
       renderItems={(visibleBooks) => visibleBooks.map((book) => (
@@ -459,6 +481,7 @@ export default function ReadDiscovery({ mode, isLoggedIn, selectedCategory, sele
 }
 
 function ReadCategoryCatalog({ category, mode }: { category: string; mode: ReadModeId }) {
+  const availableBooks = useAvailableReadBooks(mode);
   const [sortOption, setSortOption] = useState<SortOption>("popular");
   const [catalogPage, setCatalogPage] = useState(1);
   const contentLabel = modeLabels[mode];
@@ -466,7 +489,7 @@ function ReadCategoryCatalog({ category, mode }: { category: string; mode: ReadM
   const catalogBooks = isAllBooks
     ? uniqueBooks([...landingBooks[mode].byNewest].reverse(), mode)
     : getBooksByCategory(category, mode);
-  const sortedCatalogBooks = sortBooks(catalogBooks, sortOption);
+  const sortedCatalogBooks = sortBooks(availableBooks(catalogBooks), sortOption);
   const paginationPageCount = Math.max(1, Math.ceil(sortedCatalogBooks.length / 36));
   const activeCatalogPage = Math.min(catalogPage, paginationPageCount);
   const visibleCatalogBooks = sortedCatalogBooks.slice((activeCatalogPage - 1) * 36, activeCatalogPage * 36);

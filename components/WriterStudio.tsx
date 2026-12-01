@@ -23,7 +23,7 @@ import styles from "./WriterStudio.module.css";
 
 const studioProjectSamples = [
   { id: "moon", title: "จันทร์เหนือวังหลวง", cover: "/images/category-books/china-01.webp", kind: "novel", statusLabel: "กำลังเขียน", tags: ["ย้อนยุค", "ดราม่า", "Coming of Age"], chapters: 32, target: 50, percent: 64, updated: "2 ชั่วโมงที่แล้ว", views: "421K", likes: "17.9K", comments: 326 },
-  { id: "sky", title: "Sky of Tomorrow", cover: "/images/book-sky-tomorrow.webp", kind: "fanfic", statusLabel: "กำหนดเผยแพร่", tags: ["แฟนตาซี", "โรแมนติก", "ผจญภัย"], chapters: 18, target: 30, percent: 60, updated: "1 วันที่แล้ว", views: "128K", likes: "6.4K", comments: 142 },
+  { id: "sky", title: "Sky of Tomorrow", cover: "/images/book-sky-tomorrow.webp", kind: "cartoon", statusLabel: "กำหนดเผยแพร่", tags: ["แฟนตาซี", "โรแมนติก", "ผจญภัย"], chapters: 18, target: 30, percent: 60, updated: "1 วันที่แล้ว", views: "128K", likes: "6.4K", comments: 142 },
   { id: "fog", title: "เสียงในม่านหมอก", cover: "/images/book-between-lines.webp", kind: "novel", statusLabel: "จบแล้ว", tags: ["ลึกลับ", "เหนือธรรมชาติ"], chapters: 24, target: 24, percent: 38, updated: "3 วันที่แล้ว", views: "24K", likes: "12K", comments: 45 },
 ] as const;
 const projects = studioProjectSamples.map(withWriterProjectCover);
@@ -163,7 +163,7 @@ export default function WriterStudio() {
                     <Image src={project.cover} alt={`ปก ${project.title}`} width={68} height={84} sizes="68px" className={styles.projectCover} />
                     <span className={styles.projectText}>
                       <span className={`text-ds-body-sm ${styles.projectTitle}`}>{project.title}</span>
-                      <span className={`text-ds-meta text-arn-muted ${styles.projectMeta}`}>{project.kind === "fanfic" ? "แฟนฟิค" : "นิยาย"} · {project.chapters} ตอน</span>
+                      <span className={`text-ds-meta text-arn-muted ${styles.projectMeta}`}>{project.kind === "cartoon" ? "การ์ตูน" : "นิยาย"} · {project.chapters} ตอน</span>
                       <span className={`text-ds-meta text-arn-subtle ${styles.projectMeta}`}>แก้ไข {project.updated}</span>
                     </span>
                     <Icon icon={faChevronRight} className={styles.projectChevron} />

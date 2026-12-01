@@ -11,7 +11,7 @@ import Footer from "@/components/Footer";
 import useHomeAuth from "@/components/useHomeAuth";
 import { bookshelfEntryKey, bookshelfHref, readBookshelf, setBookshelfSaved, subscribeBookshelf, type BookshelfEntry } from "@/data/bookshelf";
 import { bookshelfSamples, finishedHistorySamples } from "@/data/bookshelf-samples";
-import { findCatalogBook, getCatalogBookOrFallback, getCatalogBookTitle } from "@/data/novelDetails";
+import { findCatalogBook, getCatalogBookOrFallback, getCatalogDisplayTitle } from "@/data/novelDetails";
 import { isAgeRestrictedGenre } from "@/data/reader-preferences";
 import { getSampleReadingHistory, readingHistoryLimit, readStoredHistory, subscribeReadingHistory } from "@/data/readingHistory";
 import { resolveStoryStatus } from "@/data/storyStatus";
@@ -86,7 +86,7 @@ export default function BookshelfPage() {
     const key = bookshelfEntryKey(entry);
     const book = getCatalogBookOrFallback(entry.title, entry.mode);
     const locked = isAgeRestrictedGenre(book.category);
-    const displayTitle = locked ? "เรื่องสำหรับผู้ใหญ่อายุ 18 ปีขึ้นไป" : getCatalogBookTitle(book);
+    const displayTitle = locked ? "เรื่องสำหรับผู้ใหญ่อายุ 18 ปีขึ้นไป" : getCatalogDisplayTitle(book, entry.mode);
     if (search && !displayTitle.toLocaleLowerCase("th").includes(search)
       && (locked || !book.author.toLocaleLowerCase("th").includes(search))) return [];
 

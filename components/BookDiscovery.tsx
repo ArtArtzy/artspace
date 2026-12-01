@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-import { categoryBooks, fanficFandomByCategory, getCategorySections, type CategoryBook } from "@/data/categoryBooks";
+import { categoryBooks, formatCatalogFanficTitle, getCategorySections, type CategoryBook } from "@/data/categoryBooks";
 import { discoverySections } from "@/data/discoverySections";
 import { homeBanners } from "@/data/homeBanners";
 import { findCatalogBook, getCatalogBookMode } from "@/data/novelDetails";
@@ -259,7 +259,7 @@ function getSectionHref(title: string, selectedCategory: string) {
   return `/read${categoryQuery}`;
 }
 
-function getDisplayBookTitle(book: Book, fanficLabel = "แฟนฟิค") {
+function getDisplayBookTitle(book: Book) {
   const prefixes = [
     `${book.category} · `,
     `แฟนฟิค${book.category}: `,
@@ -269,9 +269,9 @@ function getDisplayBookTitle(book: Book, fanficLabel = "แฟนฟิค") {
   const title = prefix ? book.title.slice(prefix.length) : book.title;
 
   const displayTitle = title.replace(/\s[·—]\s.*$/, "");
-  const isFanfic = book.title.startsWith("แฟนฟิค") || /\([^()]+\)\s*$/.test(book.title);
+  const isFanfic = (book.readMode ?? getCatalogBookMode(book)) === "fanfic";
 
-  return isFanfic && !/\([^()]+\)\s*$/.test(displayTitle) ? `${displayTitle} (${fanficLabel})` : displayTitle;
+  return isFanfic ? formatCatalogFanficTitle(displayTitle, book.category) : displayTitle;
 }
 
 function LibraryIcon() {
@@ -337,7 +337,6 @@ const latestReading = {
 
 const newEpisodeStories = [
   { title: "Not Just Friends (BTS)", author: "purplemoon", episode: 59, time: "1 ชั่วโมงที่แล้ว", image: "/images/book-not-just-friends.webp" },
-  { title: "Sky of Tomorrow", author: "AkiStudio", episode: 27, time: "3 ชั่วโมงที่แล้ว", image: "/images/book-sky-tomorrow.webp" },
   { title: "Love in Parallel (Harry Potter)", author: "felixs", episode: 45, time: "เมื่อวาน", image: "/images/book-love-parallel.webp" },
   { title: "The Villain's Side (Harry Potter)", author: "sorayoru", episode: 40, time: "เมื่อวาน", image: "/images/book-villains-side.webp" },
 ].map((story) => {
@@ -383,7 +382,6 @@ const moreLatestUpdates = [
 const latestReadingNotes = [
   { title: "ดอกไม้ที่หอมหวานกว่าคืน", author: "Pixel Heart", episode: "12", lastRead: "อ่านจบเมื่อ 1 วันที่แล้ว", image: "/images/book-pixel-heart.webp" },
   { title: "บทสนทนาในวันที่ฝนตก", author: "Not Just Friends", episode: "28", lastRead: "อ่านจบเมื่อ 2 วันที่แล้ว", image: "/images/book-not-just-friends.webp" },
-  { title: "คำทำนายในคืนดาว", author: "Sky of Tomorrow", episode: "9", lastRead: "อ่านจบเมื่อ 3 วันที่แล้ว", image: "/images/book-sky-tomorrow.webp" },
   { title: "วันที่เรากลับมาพบกัน", author: "Love in Parallel", episode: "20", lastRead: "อ่านจบเมื่อ 5 วันที่แล้ว", image: "/images/book-love-parallel.webp" },
 ];
 
@@ -829,7 +827,6 @@ const followedStories = [
   { title: "สอนใจในหน้าร้อน", author: "Moonlit", episodes: "28 ตอน", image: "/images/book-summer-lessons.webp" },
   { title: "The Villain's Side (Harry Potter)", author: "Kuroi", episodes: "39 ตอน", image: "/images/book-villains-side.webp" },
   { title: "ภาพถ่ายในสายฝน", author: "AkiStudio", episodes: "19 ตอน", image: "/images/book-photographs-rain.webp" },
-  { title: "Sky of Tomorrow", author: "AkiStudio", episodes: "26 ตอน", image: "/images/book-sky-tomorrow.webp" },
   { title: "City of Echoes", author: "Moonlit", episodes: "29 ตอน", image: "/images/book-city-echoes.webp" },
 ].map((story) => {
   const book = findCatalogBook(story.title);
@@ -838,7 +835,6 @@ const followedStories = [
 
 const unreadFollowedStories = [
   { title: "สอนใจในหน้าร้อน", author: "Moonlit", newEpisodes: "+5 ตอนใหม่", image: "/images/book-summer-lessons.webp" },
-  { title: "Sky of Tomorrow", author: "AkiStudio", newEpisodes: "+4 ตอนใหม่", image: "/images/book-sky-tomorrow.webp" },
   { title: "The Villain's Side (Harry Potter)", author: "Kuroi", newEpisodes: "+3 ตอนใหม่", image: "/images/book-villains-side.webp" },
   { title: "City of Echoes", author: "Moonlit", newEpisodes: "+2 ตอนใหม่", image: "/images/book-city-echoes.webp" },
   { title: "UnderCity", author: "HannaDawn", newEpisodes: "+1 ตอนใหม่", image: "/images/book-parallel-world.webp" },
@@ -1173,10 +1169,7 @@ const bookModes = {
 };
 
 function HomeBookCard({ book, showReadingProgress = false, progressIndex = 0, isGuest = false, rank, coverSizes }: { book: Book; showReadingProgress?: boolean; progressIndex?: number; isGuest?: boolean; rank?: number; coverSizes?: string }) {
-  const statusTitle = getDisplayBookTitle(book);
-  const displayTitle = isGuest
-    ? getDisplayBookTitle(book, fanficFandomByCategory[book.category] ?? "Original Universe")
-    : statusTitle;
+  const displayTitle = getDisplayBookTitle(book);
   const mode = book.readMode ?? getCatalogBookMode(book);
   const bookMode = bookModes[mode];
   const rankLabel = rank === undefined ? "" : `อันดับ ${rank}, `;
@@ -1195,7 +1188,7 @@ function HomeBookCard({ book, showReadingProgress = false, progressIndex = 0, is
       href={`${bookMode.href}?title=${encodeURIComponent(book.linkTitle ?? book.title)}`}
       mode={mode}
       rank={rank}
-      statusTitle={statusTitle}
+      statusTitle={displayTitle}
     >
       {showReadingProgress && (
         <div className="mt-2.5 space-y-1.5">

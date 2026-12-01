@@ -5,17 +5,17 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 
 type ReportTarget = {
-  kind: "thread" | "comment" | "message";
+  kind: "thread" | "comment" | "message" | "episode";
   id: string;
   context?: string;
   contextId?: string;
 };
 
-const targetLabels = { thread: "กระทู้", comment: "ความคิดเห็น", message: "ข้อความ" } as const;
+const targetLabels = { thread: "กระทู้", comment: "ความคิดเห็น", message: "ข้อความ", episode: "ของตอนนี้" } as const;
 const reportCategories = ["สแปมหรือโฆษณา", "การคุกคามหรือใช้ถ้อยคำไม่เหมาะสม", "เนื้อหาไม่เหมาะสม", "เปิดเผยข้อมูลส่วนตัว", "อื่น ๆ"];
 const maxDetailsLength = 1000;
 
-function ContentReportDialog({ target, onClose }: { target: ReportTarget; onClose: () => void }) {
+export function ContentReportDialog({ target, onClose }: { target: ReportTarget; onClose: () => void }) {
   const titleId = useId();
   const detailsId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);

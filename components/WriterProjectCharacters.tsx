@@ -2,10 +2,10 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import { faPen, faPlus, faUser, faUsers, faXmark } from "@fortawesome/free-solid-svg-icons";
+import { faPen, faPlus, faUser, faXmark } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { prepareProfilePhoto } from "@/data/reader-profile";
-import { deleteWriterCharacter, maxWriterCharacterNameLength, saveWriterCharacter, type WriterCharacter } from "@/data/writer-drafts";
+import { deleteWriterCharacter, maxWriterCharacterNameLength, saveWriterCharacter, setWriterCharacterHiddenFromReaders, type WriterCharacter } from "@/data/writer-drafts";
 import { isCharacterRelationship, type PlanningEntry } from "@/data/writer-planning";
 import WriterPlanningDelete from "./WriterPlanningDelete";
 
@@ -13,36 +13,56 @@ const button = "min-h-11 gap-ds-2 px-ds-3 text-ds-body-sm";
 
 export default function WriterProjectCharacters({ storyId, characters, entries }: { storyId: string; characters: WriterCharacter[]; entries: PlanningEntry[] }) {
   const [editing, setEditing] = useState<WriterCharacter | null>();
+  const [visibilityError, setVisibilityError] = useState("");
   const relationshipCount = editing ? entries.filter((entry) => isCharacterRelationship(entry, editing.id)).length : 0;
+  const visibleCount = characters.filter(({ hiddenFromReaders }) => !hiddenFromReaders).length;
 
   return (
     <section className="min-w-0" aria-labelledby="project-characters">
       <header className="flex flex-wrap items-center justify-between gap-ds-3">
-        <h2 id="project-characters" className="flex items-center gap-ds-2 text-ds-h3">
-          <FontAwesomeIcon icon={faUsers} className="h-4 w-4 text-arn-accent" aria-hidden="true" />
-          แนะนำตัวละคร
-        </h2>
-        <button type="button" className={`ds-button-secondary ${button}`} aria-haspopup="dialog" onClick={() => setEditing(null)}>
+        <div className="min-w-0">
+          <h3 id="project-characters" className="text-ds-h3">ตัวละครในเรื่อง</h3>
+          {characters.length > 0 && <p role="status" className="mt-ds-1 text-ds-body-sm text-arn-muted">
+            แสดงในหน้าผู้อ่าน {visibleCount.toLocaleString("th-TH")} จาก {characters.length.toLocaleString("th-TH")} ตัวละคร
+          </p>}
+        </div>
+        <button type="button" className={`ds-button-primary ${button}`} aria-haspopup="dialog" onClick={() => setEditing(null)}>
           <FontAwesomeIcon icon={faPlus} className="h-3.5 w-3.5" aria-hidden="true" />
           เพิ่มตัวละคร
         </button>
       </header>
+      {visibilityError && <p role="alert" className="mt-ds-3 text-ds-body-sm text-[var(--arn-status-danger)]">{visibilityError}</p>}
       {characters.length > 0 ? (
         <ul role="list" className="mt-ds-4 grid gap-ds-3 md:grid-cols-2 xl:grid-cols-3">
           {characters.map((character) => (
             <li key={character.id} className="min-w-0 rounded-ds-md border border-arn-border bg-arn-surface p-ds-3 md:p-ds-4">
-              <div className="flex items-center gap-ds-3">
-                <CharacterPortrait image={character.image} alt={`รูปตัวละคร ${character.name}`} />
+              <div className="flex items-start gap-ds-3">
+                <CharacterPortrait image={character.image} alt={`รูปตัวละคร ${character.name}`} compact />
                 <div className="min-w-0 flex-1 break-words">
-                  <h3 className="text-ds-body font-medium">{character.name}</h3>
+                  <h4 className="text-ds-body font-semibold">{character.name}</h4>
                   {character.role && <p className="text-ds-body-sm text-arn-muted">{character.role}</p>}
                 </div>
-                <button type="button" className={`ds-button-secondary shrink-0 ${button}`} aria-haspopup="dialog" aria-label={`แก้ไขตัวละคร ${character.name}`} onClick={() => setEditing(character)}>แก้ไข</button>
+                <button type="button" className={`ds-button-secondary shrink-0 ${button}`} aria-haspopup="dialog"
+                  aria-label={`แก้ไขตัวละคร ${character.name}`} onClick={() => setEditing(character)}>
+                  <FontAwesomeIcon icon={faPen} className="h-3 w-3" aria-hidden="true" />แก้ไข
+                </button>
               </div>
-              {(character.goal || character.background) && <dl className="mt-ds-3 grid gap-ds-3 break-words border-t border-arn-border pt-ds-3 text-ds-body-sm">
-                {character.goal && <div><dt className="text-ds-meta text-arn-accent-soft">เป้าหมาย</dt><dd className="mt-ds-1 whitespace-pre-wrap">{character.goal}</dd></div>}
-                {character.background && <div><dt className="text-ds-meta text-arn-muted">ภูมิหลัง</dt><dd className="mt-ds-1 whitespace-pre-wrap">{character.background}</dd></div>}
+              {(character.goal || character.background) && <dl className="mt-ds-3 grid gap-ds-3 break-words rounded-ds-md border border-arn-border bg-arn-raised p-ds-3 text-ds-body-sm">
+                {character.goal && <div><dt className="font-medium text-arn-accent-soft">เป้าหมาย</dt><dd className="mt-ds-1 whitespace-pre-wrap">{character.goal}</dd></div>}
+                {character.background && <div><dt className="font-medium text-arn-muted">ภูมิหลัง</dt><dd className="mt-ds-1 whitespace-pre-wrap">{character.background}</dd></div>}
               </dl>}
+              <label className="mt-ds-2 flex min-h-11 cursor-pointer items-center gap-ds-2 rounded-ds-sm px-ds-2 py-ds-1 hover:bg-arn-raised">
+                <input type="checkbox" role="switch" className="peer sr-only" checked={!character.hiddenFromReaders}
+                  aria-label={`แสดง ${character.name} ในหน้าผู้อ่าน`}
+                  onChange={(event) => {
+                    setVisibilityError("");
+                    try { setWriterCharacterHiddenFromReaders(storyId, character.id, !event.currentTarget.checked); }
+                    catch { setVisibilityError("เปลี่ยนการแสดงตัวละครไม่สำเร็จ กรุณาลองอีกครั้ง"); }
+                  }} />
+                <span className="min-w-0 flex-1 text-ds-body-sm">แสดงในหน้าผู้อ่าน</span>
+                <span aria-hidden="true" className="text-ds-meta text-arn-muted peer-checked:text-arn-accent-soft">{character.hiddenFromReaders ? "ปิด" : "เปิด"}</span>
+                <span aria-hidden="true" className="relative h-6 w-11 shrink-0 rounded-full border border-arn-border-strong bg-arn-raised after:absolute after:left-1 after:top-1/2 after:size-4 after:-translate-y-1/2 after:rounded-full after:bg-arn-muted after:content-[''] peer-checked:border-arn-accent peer-checked:bg-arn-accent peer-checked:after:translate-x-5 peer-checked:after:bg-arn-accent-ink peer-focus-visible:ring-2 peer-focus-visible:ring-arn-accent peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-arn-surface" />
+              </label>
             </li>
           ))}
         </ul>

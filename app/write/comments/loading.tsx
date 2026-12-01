@@ -1,3 +1,15 @@
+import TopMenu from "@/components/TopMenu";
+
 export default function Loading() {
-  return <div className="ds-page-shell min-h-screen p-ds-8" role="status"><div className="ds-card mx-auto max-w-6xl p-ds-8"><h2 className="text-ds-h3">กำลังโหลดความคิดเห็น</h2><p className="text-ds-body-sm text-arn-muted mt-ds-2">กำลังเตรียมบทสนทนาจากผู้อ่านของคุณ…</p></div></div>;
+  return (
+    <div className="ds-page-shell min-h-screen">
+      <TopMenu sticky />
+      <div className="p-ds-8" role="status">
+        <div className="ds-card mx-auto max-w-6xl p-ds-8">
+          <h2 className="text-ds-h3">กำลังโหลดความคิดเห็น</h2>
+          <p className="mt-ds-2 text-ds-body-sm text-arn-muted">กำลังเตรียมบทสนทนาจากผู้อ่านของคุณ…</p>
+        </div>
+      </div>
+    </div>
+  );
 }

@@ -2,18 +2,30 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
-import DiscussionProfileAvatar from "@/components/DiscussionProfileAvatar";
+import { faFaceSadTear, faFlag, faHeart, faShareNodes, faStar } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { ContentReportDialog } from "@/components/ContentReportButton";
 import type { ReadModeId } from "@/components/ReadSubMenu";
 import type { NovelDetails } from "@/data/novelDetails";
 import { recordStoryOpen } from "@/data/readingHistory";
+import { defaultWriterChatTheme } from "@/data/writer-chat";
+import StoryChatPlayback from "./StoryChatPlayback";
+import StoryProseBlocks from "./StoryProseBlocks";
 import StoryDiscussions from "./StoryDiscussions";
 import styles from "./StoryReaderPage.module.css";
-import usePostingIdentity from "./usePostingIdentity";
 
 type Chapter = NovelDetails["episodes"][number];
-type ReaderPreferences = { size: number; theme: "night" | "paper"; width: "narrow" | "wide" };
-type ReaderComment = { id: string; text: string; author: string; avatar: string; localAuthor?: boolean };
+type ReaderPreferences = { size: number; lineHeight: number; theme: "night" | "paper"; width: "narrow" | "wide" };
+
+const defaultReaderPreferences: ReaderPreferences = { size: 19, lineHeight: 2.15, theme: "night", width: "narrow" };
+const readerLineHeight = { min: 1.6, max: 2.8, step: 0.05 };
+const chapterReactions = [
+  { id: "like", label: "ถูกใจ", icon: faHeart, count: 1200 },
+  { id: "great", label: "สุดยอด", icon: faStar, count: 892 + 436 },
+  { id: "sad", label: "เศร้า", icon: faFaceSadTear, count: 128 },
+] as const;
+const reactionCount = new Intl.NumberFormat("th-TH");
 
 const skyChapter = [
   "เสียงระฆังจากหอคอยทิศตะวันออกดังขึ้นสามครั้งในยามที่เมืองทั้งเมืองควรหลับใหล เรนเงยหน้าจากแผนที่เก่าใต้แสงตะเกียง เปลวไฟสั่นวูบทั้งที่หน้าต่างปิดสนิท แล้วเข็มทิศทองเหลืองบนโต๊ะก็หมุนกลับทิศอย่างช้า ๆ ราวกับกำลังฟังเสียงบางอย่างจากใต้พื้นดิน",
@@ -51,16 +63,14 @@ const generalChapter = [
   "เขาเลือกไม่ส่งโทรศัพท์ให้ดูในทันที แต่ไม่ได้ลบข้อความทิ้ง เขาบันทึกเวลาและหมายเลขไว้ แล้วเริ่มถามคำถามใหม่ทีละข้อ รถไฟวิ่งต่อไปในคืนฝนพรำ ขณะที่ความจริงซึ่งทั้งคู่หลีกเลี่ยงมานานเริ่มเผยให้เห็นว่าการกลับมาพบกันครั้งนี้อาจไม่ใช่เรื่องบังเอิญ",
 ];
 
-function Icon({ name }: { name: "back" | "bookmark" | "comment" | "more" | "close" | "sun" | "moon" | "heart" | "share" }) {
+function Icon({ name }: { name: "back" | "comment" | "more" | "close" | "sun" | "moon" | "share" }) {
   const paths: Record<string, ReactNode> = {
     back: <><path d="m15 18-6-6 6-6" /><path d="M9 12h12" /></>,
-    bookmark: <path d="M6 4.8A1.8 1.8 0 0 1 7.8 3h8.4A1.8 1.8 0 0 1 18 4.8V21l-6-4-6 4z" />,
     comment: <><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.8-3.2A7.5 7.5 0 1 1 20 11.5Z" /><path d="M8 11h.01M12 11h.01M16 11h.01" /></>,
     more: <><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></>,
     close: <><path d="m6 6 12 12M18 6 6 18" /></>,
     sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" /></>,
     moon: <path d="M20.9 13A8 8 0 0 1 11 3.1 8.5 8.5 0 1 0 20.9 13Z" />,
-    heart: <path d="M20.8 8.7c0 4.2-8.8 10.2-8.8 10.2S3.2 12.9 3.2 8.7A4.7 4.7 0 0 1 12 6.4a4.7 4.7 0 0 1 8.8 2.3Z" />,
     share: <><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="m8.7 10.7 6.6-4.4m-6.6 7 6.6 4.4" /></>,
   };
   return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{paths[name]}</svg>;
@@ -89,53 +99,92 @@ function ChatTranscript({ chat }: { chat: NonNullable<Chapter["chat"]> }) {
   );
 }
 
-export default function StoryReaderPage({ novel, episode, scheduleBackHref }: {
+export default function StoryReaderPage({ novel, episode, projectId, scheduleBackHref, previewHref }: {
   novel: NovelDetails;
   episode: Chapter;
+  projectId?: string;
   scheduleBackHref?: string;
+  previewHref?: string;
 }) {
   useEffect(() => {
-    recordStoryOpen({ title: novel.catalogTitle, openedTitle: novel.storageTitle, mode: novel.mode, episode: episode.number });
-  }, [novel.catalogTitle, novel.storageTitle, novel.mode, episode.number]);
+    if (!previewHref) recordStoryOpen({ title: novel.catalogTitle, openedTitle: novel.storageTitle, mode: novel.mode, episode: episode.number });
+  }, [novel.catalogTitle, novel.storageTitle, novel.mode, episode.number, previewHref]);
 
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [bookmarked, setBookmarked] = useState(false);
-  const [liked, setLiked] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [shareCopied, setShareCopied] = useState(false);
+  const [manualShareUrl, setManualShareUrl] = useState("");
+  const moreMenuId = useId();
+  const moreActions = useRef<HTMLDivElement>(null);
+  const moreTrigger = useRef<HTMLButtonElement>(null);
+  const [reaction, setReaction] = useState<(typeof chapterReactions)[number]["id"] | null>(null);
   const [progress, setProgress] = useState(0);
-  const [preferences, setPreferences] = useState<ReaderPreferences>({ size: 19, theme: "night", width: "narrow" });
-  const [comment, setComment] = useState("");
-  const [comments, setComments] = useState<ReaderComment[]>([
-    { id: "sample-1", text: "ชอบจังหวะที่ค่อย ๆ เผยปมมากค่ะ อ่านแล้วอยากรู้ว่าจดหมายมาจากไหน", author: "moonlight", avatar: "/images/writers/purplemoon.webp" },
-    { id: "sample-2", text: "บรรยากาศเหมือนเดินอยู่ในเมืองเดียวกับตัวละครเลย รอตอนต่อไปนะครับ", author: "Moonlit", avatar: "/images/writers/moonlit.webp" },
-  ]);
-  const { identity } = usePostingIdentity();
+  const chapterContent = useRef<HTMLDivElement>(null);
+  const [preferences, setPreferences] = useState(defaultReaderPreferences);
+  const isNovel = novel.mode === "novel";
+  const isChatChapter = novel.format === "chat" || Boolean(episode.chat || episode.chatPlayback);
+  const isComicChapter = novel.mode === "cartoon" || Boolean(episode.comicPages?.length);
+  const canAdjustWidth = !isChatChapter && !isComicChapter;
+  const useProseLayout = (isNovel || novel.mode === "fanfic") && !isChatChapter && !isComicChapter;
+  const keepHeaderVisible = isNovel || novel.mode === "cartoon" || useProseLayout;
   const backPath = novel.mode === "fanfic" ? "/read/fanfic" : novel.mode === "cartoon" ? "/read/cartoon" : "/read";
-  const backHref = `${backPath}?title=${encodeURIComponent(novel.storageTitle)}`;
+  const projectQuery = projectId ? `&${new URLSearchParams({ project: projectId })}` : "";
+  const backHref = previewHref ?? `${backPath}?title=${encodeURIComponent(novel.storageTitle)}${projectQuery}`;
   const scheduleQuery = scheduleBackHref ? `&${new URLSearchParams({ returnTo: scheduleBackHref })}` : "";
-  const chapterLink = (number: number) => `/read/episode?title=${encodeURIComponent(novel.storageTitle)}&episode=${number}&mode=${novel.mode}${scheduleQuery}`;
-  const previous = novel.episodes.find((item) => item.number === episode.number - 1 && !item.locked);
-  const next = novel.episodes.find((item) => item.number === episode.number + 1 && !item.locked);
-  const paragraphs = useMemo(() => novel.title === "Sky of Tomorrow" ? skyChapter : generalChapter, [novel.title]);
+  const chapterLink = (number: number) => previewHref ? `${previewHref}&episode=${number}`
+    : `/read/episode?title=${encodeURIComponent(novel.storageTitle)}&episode=${number}&mode=${novel.mode}${projectQuery}${scheduleQuery}`;
+  const previous = novel.episodes.find((item) => item.number < episode.number && !item.locked);
+  const next = novel.episodes.findLast((item) => item.number > episode.number && !item.locked);
+  const paragraphs = useMemo(() => episode.content ? episode.content.split(/\n\s*\n/) : novel.title === "Sky of Tomorrow" ? skyChapter : generalChapter, [episode.content, novel.title]);
+  const proseBlocks: Chapter["proseBlocks"] = episode.proseBlocks?.length ? episode.proseBlocks
+    : useProseLayout ? [{ id: "chapter-text", kind: "text", document: { text: paragraphs.join("\n\n"), images: [] } }] : undefined;
   const modeLabel: Record<ReadModeId, string> = { novel: "นิยาย", fanfic: "แฟนฟิค", cartoon: "การ์ตูน" };
 
   useEffect(() => {
+    setReaction(null);
     try {
       const saved = localStorage.getItem(`arnspace-reader:${novel.storageTitle}`);
-      if (saved) {
-        const parsed = JSON.parse(saved) as Partial<ReaderPreferences>;
-        setPreferences((current) => ({ ...current, ...parsed }));
-      }
-      setBookmarked(localStorage.getItem(`arnspace-bookmark:${novel.storageTitle}:${episode.number}`) === "true");
+      const parsed = saved ? JSON.parse(saved) as Partial<ReaderPreferences> | null : null;
+      const lineHeight = parsed?.lineHeight;
+      setPreferences({
+        ...defaultReaderPreferences,
+        ...parsed,
+        lineHeight: typeof lineHeight === "number" && lineHeight >= readerLineHeight.min && lineHeight <= readerLineHeight.max
+          ? lineHeight
+          : defaultReaderPreferences.lineHeight,
+      });
     } catch { /* keep reader usable when storage is unavailable */ }
+  }, [novel.storageTitle, episode.number]);
+
+  useEffect(() => {
+    const content = chapterContent.current;
+    if (isChatChapter || !content) return;
     const update = () => {
-      const available = document.documentElement.scrollHeight - window.innerHeight;
-      setProgress(available <= 0 ? 100 : Math.min(100, Math.round((window.scrollY / available) * 100)));
+      const remaining = content.getBoundingClientRect().bottom - window.innerHeight;
+      const scrolled = Math.max(0, window.scrollY);
+      setProgress(remaining <= 0 ? 100 : Math.floor((scrolled / (scrolled + remaining)) * 100));
     };
     update();
+    const observer = new ResizeObserver(update);
+    observer.observe(content);
     window.addEventListener("scroll", update, { passive: true });
     window.addEventListener("resize", update);
-    return () => { window.removeEventListener("scroll", update); window.removeEventListener("resize", update); };
-  }, [novel.storageTitle, episode.number]);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, [isChatChapter, novel.storageTitle, episode.number]);
+
+  useEffect(() => {
+    if (!moreOpen) return;
+    const dismiss = (event: PointerEvent) => {
+      if (event.target instanceof Node && !moreActions.current?.contains(event.target)) setMoreOpen(false);
+    };
+    document.addEventListener("pointerdown", dismiss);
+    return () => document.removeEventListener("pointerdown", dismiss);
+  }, [moreOpen]);
 
   const updatePreferences = (changes: Partial<ReaderPreferences>) => {
     const updated = { ...preferences, ...changes };
@@ -143,90 +192,165 @@ export default function StoryReaderPage({ novel, episode, scheduleBackHref }: {
     try { localStorage.setItem(`arnspace-reader:${novel.storageTitle}`, JSON.stringify(updated)); } catch { /* optional preference */ }
   };
 
-  function copyChapterLink() {
+  function chapterShareUrl() {
     const url = new URL(window.location.href);
-    if (scheduleBackHref) url.searchParams.delete("returnTo");
-    navigator.clipboard?.writeText(url.href);
+    url.searchParams.delete("returnTo");
+    url.hash = "";
+    return url.href;
   }
 
-  return (
-    <main className={styles.reader} data-theme={preferences.theme} style={{ "--reader-size": `${preferences.size}px` } as CSSProperties}>
-      <div className={styles.backdrop} style={{ backgroundImage: `linear-gradient(90deg, var(--reader-paper) 0%, color-mix(in srgb, var(--reader-paper) 88%, transparent) 22%, color-mix(in srgb, var(--reader-paper) 90%, transparent) 78%, var(--reader-paper) 100%), linear-gradient(0deg, var(--reader-paper), transparent 55%, var(--reader-paper)), url("${novel.image}")` }} />
+  function copyChapterLink() {
+    void navigator.clipboard?.writeText(chapterShareUrl()).catch(() => undefined);
+  }
+
+  async function shareChapter() {
+    const url = chapterShareUrl();
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: `${novel.title} · ตอนที่ ${episode.number}`, url });
+        setMoreOpen(false);
+        moreTrigger.current?.focus();
+        return;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setShareCopied(true);
+    } catch {
+      setManualShareUrl(url);
+    }
+  }
+
+  const readerNavigation = (
+    <>
       <header className={styles.topbar}>
         <Link href={scheduleBackHref ?? backHref} className={styles.back} aria-label={scheduleBackHref ? "กลับตารางเผยแพร่" : "กลับไปหน้ารายละเอียด"}><Icon name="back" /></Link>
-        <Link href={backPath} className={styles.brand}><Image src="/images/arnspace-logo.webp" alt="ARN SPACE" width={166} height={56} priority /></Link>
+        <Link href={previewHref ?? backPath} className={styles.brand}><Image src="/images/arnspace-logo.webp" alt="ARN SPACE" width={166} height={56} priority /></Link>
         <span className={styles.mode}>{modeLabel[novel.mode]}</span>
         <Link href={backHref} className={styles.storyName}>{novel.title}</Link>
         <span className={styles.separator} />
         <span className={styles.chapterName}>ตอนที่ {episode.number} — {episode.title}</span>
         <div className={styles.tools}>
-          <button type="button" onClick={() => setSettingsOpen((open) => !open)} aria-expanded={settingsOpen} aria-label="ตั้งค่าการอ่าน" className={styles.toolText}>Aa</button>
-          <button type="button" onClick={() => { const value = !bookmarked; setBookmarked(value); try { localStorage.setItem(`arnspace-bookmark:${novel.storageTitle}:${episode.number}`, String(value)); } catch { /* optional bookmark */ } }} aria-pressed={bookmarked} aria-label={bookmarked ? "นำออกจากที่คั่น" : "คั่นหน้าตอนนี้"} className={bookmarked ? styles.activeTool : ""}><Icon name="bookmark" /></button>
-          <Link href="#episode-discussions" aria-label="ไปที่กระทู้ตอนนี้"><Icon name="comment" /></Link>
-          <button type="button" aria-label="การดำเนินการเพิ่มเติม" onClick={copyChapterLink}><Icon name="more" /></button>
+          {!isComicChapter && <button type="button" onClick={() => { setMoreOpen(false); setSettingsOpen((open) => !open); }} aria-expanded={settingsOpen} aria-label="ตั้งค่าการอ่าน" className={styles.toolText}>Aa</button>}
+          {!previewHref && <div className={styles.moreActions} ref={moreActions} onKeyDown={(event) => {
+            if (event.key !== "Escape" || !moreOpen) return;
+            event.preventDefault();
+            setMoreOpen(false);
+            moreTrigger.current?.focus();
+          }}>
+            <button type="button" aria-label="การดำเนินการเพิ่มเติม" aria-expanded={moreOpen} aria-controls={moreMenuId} ref={moreTrigger}
+              onClick={() => {
+                setSettingsOpen(false);
+                setShareCopied(false);
+                setManualShareUrl("");
+                setMoreOpen((open) => !open);
+              }}><Icon name="more" /></button>
+            <div id={moreMenuId} className={styles.morePanel} hidden={!moreOpen}>
+              <button type="button" className="ds-focus" aria-haspopup="dialog" onClick={() => { setMoreOpen(false); setReportOpen(true); }}>
+                <FontAwesomeIcon icon={faFlag} aria-hidden="true" /> รายงานปัญหา
+              </button>
+              <button type="button" className="ds-focus" onClick={() => void shareChapter()}><Icon name="share" /> แชร์ตอนนี้</button>
+              {shareCopied && <p className={styles.shareFeedback} role="status">คัดลอกลิงก์ตอนนี้แล้ว</p>}
+              {manualShareUrl && <label className="grid gap-ds-1 p-ds-2 text-ds-meta">
+                คัดลอกลิงก์นี้เพื่อแชร์
+                <input className="ds-input w-full min-w-0 px-ds-2 py-ds-1 text-ds-body-sm"
+                  type="url" readOnly value={manualShareUrl} onFocus={(event) => event.currentTarget.select()} />
+              </label>}
+            </div>
+          </div>}
         </div>
       </header>
-      <div className={styles.progressLine} aria-label={`อ่านแล้ว ${progress}%`}><div style={{ width: `${progress}%` }} /><span>{progress}%</span><small>{episode.number} / {novel.episodes.length} หน้า</small></div>
+      {!isChatChapter && <div className={styles.progressLine} role="progressbar" aria-label="ความคืบหน้าของตอน" aria-valuenow={progress}>
+        <div className={styles.progressTrack}><div style={{ width: `${progress}%` }} /></div>
+        <span aria-hidden="true">{progress}%</span>
+      </div>}
 
-      {settingsOpen && <aside className={styles.settings} aria-label="การตั้งค่าการอ่าน">
+      {!isComicChapter && settingsOpen && <aside className={styles.settings} aria-label="การตั้งค่าการอ่าน">
         <div className={styles.settingsHead}><strong>การตั้งค่าการอ่าน</strong><button type="button" onClick={() => setSettingsOpen(false)} aria-label="ปิดการตั้งค่า"><Icon name="close" /></button></div>
         <label>ขนาดตัวอักษร <span>{preferences.size}px</span><input type="range" min="16" max="25" value={preferences.size} onChange={(event) => updatePreferences({ size: Number(event.target.value) })} /></label>
-        <div><span>ธีมการอ่าน</span><div className={styles.settingButtons}><button type="button" aria-pressed={preferences.theme === "night"} onClick={() => updatePreferences({ theme: "night" })}><Icon name="moon" /> กลางคืน</button><button type="button" aria-pressed={preferences.theme === "paper"} onClick={() => updatePreferences({ theme: "paper" })}><Icon name="sun" /> กระดาษ</button></div></div>
-        <div><span>ความกว้างเนื้อหา</span><div className={styles.settingButtons}><button type="button" aria-pressed={preferences.width === "narrow"} onClick={() => updatePreferences({ width: "narrow" })}>อ่านสบาย</button><button type="button" aria-pressed={preferences.width === "wide"} onClick={() => updatePreferences({ width: "wide" })}>กว้างขึ้น</button></div></div>
+        {useProseLayout && <label>
+          ระยะห่างระหว่างบรรทัด <span aria-hidden="true">{preferences.lineHeight.toFixed(2)}×</span>
+          <input type="range" min={readerLineHeight.min} max={readerLineHeight.max} step={readerLineHeight.step}
+            value={preferences.lineHeight} aria-valuetext={`${preferences.lineHeight.toFixed(2)} เท่าของขนาดตัวอักษร`}
+            onChange={(event) => updatePreferences({ lineHeight: event.currentTarget.valueAsNumber })} />
+        </label>}
+        {!isChatChapter && <div><span>ธีมการอ่าน</span><div className={styles.settingButtons}><button type="button" aria-pressed={preferences.theme === "night"} onClick={() => updatePreferences({ theme: "night" })}><Icon name="moon" /> กลางคืน</button><button type="button" aria-pressed={preferences.theme === "paper"} onClick={() => updatePreferences({ theme: "paper" })}><Icon name="sun" /> กระดาษ</button></div></div>}
+        {canAdjustWidth && (
+          <div className={styles.widthSettings}><span>ความกว้างเนื้อหา</span><div className={styles.settingButtons}><button type="button" aria-pressed={preferences.width === "narrow"} onClick={() => updatePreferences({ width: "narrow" })}>อ่านสบาย</button><button type="button" aria-pressed={preferences.width === "wide"} onClick={() => updatePreferences({ width: "wide" })}>กว้างขึ้น</button></div></div>
+        )}
       </aside>}
+    </>
+  );
 
-      <article className={`${styles.article} ${preferences.width === "wide" ? styles.wide : ""}`}>
-        <header className={styles.chapterHeader}>
-          <p className={styles.eyebrow}>ตอนที่ {episode.number}{episode.chat ? " · แบบแชท" : ""}</p>
-          <h1>{episode.title}</h1>
-          <p className={styles.bookTitle}>{novel.title}</p>
-          <Link className={styles.author} href={`/writers/${novel.authorSlug}`}><Image src={novel.authorAvatar} alt="" width={34} height={34} /> <span>{novel.author}</span><span className={styles.verified}>✓</span></Link>
-          <div className={styles.meta}><span>◷ &nbsp;{new Intl.DateTimeFormat("th-TH-u-ca-gregory", { dateStyle: "medium" }).format(new Date(`${episode.date}T00:00:00Z`))}</span><span>◉ &nbsp;32.6K อ่าน</span><span>▢ &nbsp;428 ความคิดเห็น</span></div>
-        </header>
-        {episode.chat
-          ? <ChatTranscript chat={episode.chat} />
-          : <div className={styles.prose}>{paragraphs.map((text, index) => <p key={index}>{text}</p>)}</div>}
-        <div className={styles.endMark}><span /> จบตอนที่ {episode.number} <span /></div>
-        <div className={styles.reactions}>
-          <button type="button" aria-pressed={liked} onClick={() => setLiked((value) => !value)} className={liked ? styles.selectedReaction : ""}><Icon name="heart" /> ถูกใจ <small>{liked ? "1.3K" : "1.2K"}</small></button>
-          <button type="button" onClick={() => setLiked(true)}>☻ ว้าว <small>436</small></button>
-          <button type="button" onClick={() => setLiked(true)}>☹ เศร้า <small>128</small></button>
-          <button type="button" onClick={() => setLiked(true)}>♨ สุดยอด <small>892</small></button>
-          <button type="button" onClick={copyChapterLink}><Icon name="share" /> แชร์</button>
+  return (
+    <main className={styles.reader} data-mode={novel.mode} data-layout={useProseLayout ? "prose" : undefined} data-theme={isChatChapter || isComicChapter ? defaultReaderPreferences.theme : preferences.theme} style={{
+      "--reader-size": `${isComicChapter ? defaultReaderPreferences.size : preferences.size}px`,
+      "--reader-prose-line-height": useProseLayout ? preferences.lineHeight : undefined,
+    } as CSSProperties}>
+      <div className={styles.backdrop} style={{ backgroundImage: `linear-gradient(90deg, var(--reader-paper) 0%, color-mix(in srgb, var(--reader-paper) 88%, transparent) 22%, color-mix(in srgb, var(--reader-paper) 90%, transparent) 78%, var(--reader-paper) 100%), linear-gradient(0deg, var(--reader-paper), transparent 55%, var(--reader-paper)), url("${novel.image}")` }} />
+      {keepHeaderVisible ? <div className={styles.pinnedHeader}>{readerNavigation}</div> : readerNavigation}
+      {reportOpen && <ContentReportDialog target={{
+        kind: "episode",
+        id: `${novel.mode}:${projectId ?? novel.catalogTitle}:${episode.number}`,
+        contextId: projectId ?? novel.catalogTitle,
+        context: `${novel.title} · ตอนที่ ${episode.number} — ${episode.title}`,
+      }} onClose={() => { setReportOpen(false); moreTrigger.current?.focus(); }} />}
+      <article className={`${styles.article} ${canAdjustWidth && preferences.width === "wide" ? styles.wide : ""}`}>
+        <div ref={chapterContent}>
+          <header className={styles.chapterHeader}>
+            <p className={styles.eyebrow}>ตอนที่ {episode.number}{episode.chat || episode.chatPlayback ? " · แบบแชท" : ""}</p>
+            <h1>{episode.title}</h1>
+            <p className={styles.bookTitle}>{novel.title}</p>
+            <Link className={styles.author} href={`/writers/${novel.authorSlug}`}><Image src={novel.authorAvatar} alt="" width={34} height={34} /> <span>{novel.author}</span><span className={styles.verified}>✓</span></Link>
+            {previewHref ? <p className={styles.meta}>ตัวอย่างสำหรับนักเขียน</p> : (
+              <div className={styles.meta}><span>◷ &nbsp;{new Intl.DateTimeFormat("th-TH-u-ca-gregory", { dateStyle: "medium" }).format(new Date(`${episode.date}T00:00:00Z`))}</span><span>◉ &nbsp;32.6K อ่าน</span><a href="#episode-discussions" className="ds-focus underline-offset-2 hover:underline">ความคิดเห็น</a></div>
+            )}
+          </header>
+          {episode.comicPages?.length ? (
+            <ol aria-label="หน้าการ์ตูน" className="mx-auto grid max-w-2xl gap-ds-5">
+              {episode.comicPages.map((page, index) => (
+                <li key={index}>
+                  <Image src={page.src} alt={page.alt || page.caption || `ภาพการ์ตูนหน้า ${index + 1}`} width={page.width} height={page.height}
+                    sizes="(min-width: 768px) 672px, 92vw" unoptimized={page.src.startsWith("data:")}
+                    className="mx-auto h-auto w-full max-w-full rounded-ds-sm" />
+                </li>
+              ))}
+            </ol>
+          ) : episode.chatPlayback ? (
+            <StoryChatPlayback key={`${novel.catalogTitle}-${episode.number}`} {...episode.chatPlayback}
+              chapterTitle={episode.title} chatTheme={episode.chatPlayback.theme ?? defaultWriterChatTheme} textSize="var(--reader-size)" />
+          ) : episode.chat ? <ChatTranscript chat={episode.chat} /> : proseBlocks ? (
+            <StoryProseBlocks blocks={proseBlocks} />
+          ) : (
+            <div className={styles.prose}>{paragraphs.map((text, index) => <p key={index} className="whitespace-pre-wrap break-words">{text}</p>)}</div>
+          )}
         </div>
+        <div className={styles.endMark}><span /> จบตอนที่ {episode.number} <span /></div>
+        {!previewHref && <div className={styles.reactions} role="group" aria-label="ปฏิกิริยาและแชร์ตอนนี้">
+          {chapterReactions.map(({ id, label, icon, count }) => {
+            const selected = reaction === id;
+            return <button key={id} type="button" className="ds-focus" data-action={id} aria-pressed={selected}
+              onClick={() => setReaction((current) => current === id ? null : id)}>
+              <span className={styles.reactionIcon}><FontAwesomeIcon icon={icon} aria-hidden="true" /></span>
+              <span>{label}<small>{reactionCount.format(count + Number(selected))}</small></span>
+            </button>;
+          })}
+          <button type="button" className="ds-focus" data-action="share" onClick={copyChapterLink}>
+            <span className={styles.reactionIcon}><FontAwesomeIcon icon={faShareNodes} aria-hidden="true" /></span>
+            <span>แชร์ตอนนี้</span>
+          </button>
+        </div>}
         <nav className={styles.chapterNav} aria-label="เปลี่ยนตอน">
           {previous ? <Link href={chapterLink(previous.number)}><span>← &nbsp;ตอนที่ {previous.number}</span><small>{previous.title}</small></Link> : <span />}
           {next ? <Link className={styles.next} href={chapterLink(next.number)}><span>อ่านตอนที่ {next.number} &nbsp;→</span><small>{next.title}</small></Link> : <Link className={styles.next} href={backHref}><span>กลับหน้ารายละเอียด</span></Link>}
         </nav>
-        <section className={styles.authorNote}>
-          <Image src={novel.authorAvatar} alt="" width={48} height={48} />
-          <div><strong>{novel.author} <span>นักเขียน</span></strong><p>ขอบคุณทุกคนที่เดินทางมาถึงตอนนี้นะคะ ตอนนี้มีเบาะแสสำคัญซ่อนอยู่หลายจุด ลองสังเกตรายละเอียดเล็ก ๆ ระหว่างทาง แล้วมาคุยกันในความคิดเห็นได้เลยค่ะ ✨</p></div>
-          <time>{new Intl.DateTimeFormat("th-TH-u-ca-gregory", { dateStyle: "medium" }).format(new Date(`${episode.date}T00:00:00Z`))}</time>
-        </section>
-        <div className="mt-ds-4">
-          <StoryDiscussions key={`${novel.mode}:${novel.catalogTitle}:${episode.number}`} novel={novel} episode={episode.number} storyHref={backHref} />
-        </div>
-        <section id="comments" className={styles.comments}>
-          <div className={styles.commentsHeading}><h2>ความคิดเห็น ({comments.length + 426})</h2><button type="button">ดูทั้งหมด →</button></div>
-          <form onSubmit={(event) => {
-            event.preventDefault();
-            const text = comment.trim();
-            if (!text) return;
-            const entry = { id: crypto.randomUUID(), text, author: identity.name, avatar: identity.avatar, localAuthor: true };
-            setComments(current => [entry, ...current]);
-            setComment("");
-          }}>
-            <Image src={identity.avatar} alt="" width={38} height={38} unoptimized={identity.avatar.startsWith("data:")} />
-            <input value={comment} onChange={(event) => setComment(event.target.value)} placeholder="ร่วมพูดคุยเกี่ยวกับตอนนี้..." aria-label="เขียนความคิดเห็น" />
-            <button type="submit">ส่ง</button>
-          </form>
-          {comments.map(({ id, text, author, avatar, localAuthor }) => (
-            <div className={styles.comment} key={id}>
-              <DiscussionProfileAvatar author={author} avatar={avatar} localAuthor={localAuthor} />
-              <div><strong>{author} <small>· {localAuthor ? "เมื่อครู่นี้" : "2 วันที่แล้ว"}</small></strong><p>{text}</p><button type="button">♡ &nbsp;ถูกใจ</button><button type="button">ตอบกลับ</button></div>
-            </div>
-          ))}
-        </section>
+        {!previewHref && (
+          <div className="mt-ds-4">
+            <StoryDiscussions key={`${novel.mode}:${novel.catalogTitle}:${episode.number}`} novel={novel} episode={episode.number} />
+          </div>
+        )}
       </article>
     </main>
   );

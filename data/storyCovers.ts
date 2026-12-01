@@ -12,14 +12,15 @@ export function getCatalogBookTitle(book: Pick<CategoryBook, "title" | "category
     .replace(/\s·\s(?:บทพิเศษ|ฤดูใหม่|ความทรงจำอีกด้าน|หลังวันนั้น)$/, "");
 }
 
-export function getCatalogBookMode(book: Pick<CategoryBook, "title">): ReadModeId {
+export function getCatalogBookMode(book: Pick<CategoryBook, "title" | "mode">): ReadModeId {
+  if (book.mode) return book.mode;
   if (book.title.startsWith("การ์ตูน")) return "cartoon";
   if (book.title.startsWith("แฟนฟิค") || /\([^()]+\)\s*$/.test(book.title))
     return "fanfic";
   return "novel";
 }
 
-export function getCatalogBookKey(book: Pick<CategoryBook, "title" | "category">) {
+export function getCatalogBookKey(book: Pick<CategoryBook, "title" | "category" | "mode">) {
   return `${getCatalogBookMode(book)}:${getCatalogBookTitle(book)}`;
 }
 

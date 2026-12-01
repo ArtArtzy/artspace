@@ -1,7 +1,8 @@
 import type { ReadModeId } from "@/components/ReadSubMenu";
-import { getCatalogBooksByMode, getCatalogBookSummary, getCatalogBookTitle } from "@/data/novelDetails";
+import { getCatalogBooksByMode, getCatalogBookSummary, getCatalogDisplayTitle } from "@/data/novelDetails";
 import { isAgeRestrictedGenre } from "@/data/reader-preferences";
 import { metricValue } from "@/data/storyMetrics";
+import { writerProjectReaderHref } from "@/data/writer-projects";
 
 export const modes = [
   ["novel", "นิยาย"],
@@ -42,7 +43,7 @@ function normalize(value: string) {
 const catalog = modes.flatMap(([mode, modeLabel]) => {
   const seenTitles = new Set<string>();
   return getCatalogBooksByMode(mode).flatMap((book) => {
-    const title = getCatalogBookTitle(book);
+    const title = getCatalogDisplayTitle(book, mode);
     if (isAgeRestrictedGenre(book.category) || seenTitles.has(title)) return [];
     seenTitles.add(title);
 
@@ -55,7 +56,8 @@ const catalog = modes.flatMap(([mode, modeLabel]) => {
       mode,
       modeLabel,
       format: mode === "cartoon" ? "comic" : book.format ?? "prose",
-      href: `${mode === "novel" ? "/read" : `/read/${mode}`}?title=${encodeURIComponent(book.title)}`,
+      href: book.projectId ? writerProjectReaderHref({ id: book.projectId, title: book.title, mode })
+        : `${mode === "novel" ? "/read" : `/read/${mode}`}?title=${encodeURIComponent(book.title)}`,
       ...summary,
       tags,
       views: metricValue(book.views),

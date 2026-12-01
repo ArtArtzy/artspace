@@ -1,5 +1,6 @@
 import type { ReadModeId } from "@/components/ReadSubMenu";
 import { getCatalogBookMode } from "@/data/novelDetails";
+import { skyCatalogBook } from "@/data/writer-projects";
 
 type OpenedStory = { title: string; openedTitle: string; mode: ReadModeId; episode?: number };
 
@@ -41,7 +42,6 @@ const sampleReadingHistory = [
   "ตลาดฝนฮอโลแกรม",
   "Kissed by the Stars (TWICE)",
   "กุหลาบในเงาไฟ",
-  "Sky of Tomorrow",
   "แฟนฟิควาย: ข้อความหลังไฟเวที (BTS)",
   "การ์ตูนยูริ: แชทจากร้านดอกไม้",
   "รอบสุดท้ายที่ร้านซักผ้า",
@@ -110,15 +110,16 @@ export function readStoredHistory(): OpenedStory[] {
     const stories: OpenedStory[] = [];
     for (const entry of entries) {
       if (!isOpenedStory(entry)) continue;
-      const key = storyKey(entry);
+      const catalogMode = entry.title === skyCatalogBook.title ? skyCatalogBook.mode : entry.mode;
+      const key = storyKey({ ...entry, mode: catalogMode });
       if (seen.has(key)) continue;
       seen.add(key);
       const episode = entry.episode;
       stories.push({
         title: entry.title,
         openedTitle: entry.openedTitle,
-        mode: entry.mode,
-        episode: typeof episode === "number" && Number.isSafeInteger(episode) && episode > 0 ? episode : undefined,
+        mode: catalogMode,
+        episode: catalogMode === entry.mode && typeof episode === "number" && Number.isSafeInteger(episode) && episode > 0 ? episode : undefined,
       });
       if (stories.length === readingHistoryLimit) break;
     }

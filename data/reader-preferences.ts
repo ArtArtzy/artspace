@@ -7,12 +7,14 @@ export const manageFavoriteGenresParam = "manage-genres";
 export const maxReaderDisplayNameLength = 60;
 export const maxReaderBioLength = 10_000;
 export const maxReaderBioImages = 4;
+export const maxImageCaptionLength = 160;
 export const maxSelectedGenres = 10;
 const readerBioKey = "arnspace-reader-bio";
 const readerBioContentKey = "arnspace-reader-bio-content";
 
-export type ReaderBioImage = { src: string; width: number; height: number; alt?: string };
+export type ReaderBioImage = { src: string; width: number; height: number; alt?: string; caption?: string };
 export type ReaderBio = { text: string; images: ReaderBioImage[]; markup?: string };
+export const richTextFaces = ["Prompt", "Noto Sans Thai", "Noto Serif Thai"] as const;
 
 const bioTags = new Set(["p", "div", "br", "b", "strong", "i", "em", "u", "span", "h3", "h4", "ul", "ol", "li"]);
 const ignoredBioTags = new Set(["script", "style", "iframe", "object", "svg", "math", "template"]);
@@ -57,7 +59,8 @@ export function cleanReaderBioMarkup(root: Node, imageIndex: (index: number) => 
     if (rich && tag === "font") {
       const size = node.getAttribute("size") ?? "";
       const color = node.getAttribute("color") ?? "";
-      const attributes = [/^[2-6]$/.test(size) ? ` size="${size}"` : "", /^#[\da-f]{6}$/i.test(color) ? ` color="${color}"` : ""].join("");
+      const face = richTextFaces.find((name) => name === node.getAttribute("face"));
+      const attributes = [/^[2-6]$/.test(size) ? ` size="${size}"` : "", /^#[\da-f]{6}$/i.test(color) ? ` color="${color}"` : "", face ? ` face="${face}"` : ""].join("");
       return attributes ? `<font${attributes}>${children}</font>` : children;
     }
     if (rich && tag === "blockquote") return `<blockquote>${children}</blockquote>`;
@@ -69,12 +72,21 @@ export function cleanReaderBioMarkup(root: Node, imageIndex: (index: number) => 
   return Array.from(root.childNodes, clean).join("");
 }
 
-export function readerBioHtml(bio: ReaderBio, editable = false, defaultImageAlt = "รูปประกอบแนะนำตัว") {
+export function readerBioImageHtml(image: ReaderBioImage, index: number, editable: boolean, defaultImageAlt: string, withCaption = false) {
+  const slot = `data-bio-image="${index}"`;
+  const attributes = `src="${escapeBio(image.src)}" alt="${escapeBio(image.alt ?? defaultImageAlt)}" width="${image.width}" height="${image.height}"`;
+  if (!withCaption) return `<img ${slot} ${attributes} ${editable ? 'contenteditable="false" draggable="false"' : 'loading="lazy"'}>`;
+
+  const caption = image.caption?.trim() ?? "";
+  return `<span ${slot} data-captioned-image ${editable ? 'contenteditable="false" tabindex="0" role="button" aria-label="แก้ไขคำบรรยายภาพ"' : 'role="figure"'}><img ${attributes} ${editable ? 'draggable="false"' : 'loading="lazy"'}><span data-image-caption ${caption ? "" : "hidden"}>${escapeBio(caption)}</span></span>`;
+}
+
+export function readerBioHtml(bio: ReaderBio, editable = false, defaultImageAlt = "รูปประกอบแนะนำตัว", withImageCaptions = false) {
   const markup = bio.markup ?? bioTextMarkup(bio.text) + bio.images.map((_, index) => imageSlot(index)).join("");
   return markup.replace(/<span data-bio-image="(\d+)"><\/span>/g, (_, index: string) => {
     const image = bio.images[Number(index)];
     if (!image) return "";
-    return `<img data-bio-image="${index}" src="${escapeBio(image.src)}" alt="${escapeBio(image.alt ?? defaultImageAlt)}" width="${image.width}" height="${image.height}" ${editable ? 'contenteditable="false" draggable="false"' : 'loading="lazy"'}>`;
+    return readerBioImageHtml(image, Number(index), editable, defaultImageAlt, withImageCaptions);
   });
 }
 

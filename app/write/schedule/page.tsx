@@ -16,5 +16,5 @@ const publishedEpisodeHrefs: Record<string, string> = Object.fromEntries(initial
 
 export default async function WriterSchedulePage({ searchParams }: PageProps<"/write/schedule">) {
   const view = readScheduleView(await searchParams);
-  return <div className="ds-page-shell min-h-screen"><TopMenu /><WriterSchedule initialView={view} key={scheduleViewQuery(view)} publishedEpisodeHrefs={publishedEpisodeHrefs} /><Footer /></div>;
+  return <div className="ds-page-shell min-h-screen"><TopMenu sticky /><WriterSchedule initialView={view} key={scheduleViewQuery(view)} publishedEpisodeHrefs={publishedEpisodeHrefs} /><Footer /></div>;
 }

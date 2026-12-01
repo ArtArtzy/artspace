@@ -1,0 +1,335 @@
+.story {
+  --rich-text-ink: var(--reader-ink, var(--arn-color-text-primary));
+  display: grid;
+  gap: theme(spacing.ds-6);
+  min-width: 0;
+}
+
+.story font[color] { filter: var(--story-text-filter, none); }
+
+.photo,
+.postcard,
+.envelope,
+.recorder {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  border-radius: theme(borderRadius.ds-md);
+}
+
+.photo {
+  overflow: hidden;
+  border: 1px solid var(--arn-color-border);
+  background: var(--arn-color-surface);
+}
+
+.photo figcaption,
+.cardCaption {
+  padding: theme(spacing.ds-3);
+  font-size: 13px;
+}
+
+.postcard {
+  --paper: color-mix(in srgb, var(--arn-status-warning) 10%, white);
+  text-align: left;
+  perspective: 1000px;
+}
+
+.postcardStack {
+  display: grid;
+  transform-style: preserve-3d;
+  transition: transform 500ms ease-in-out;
+}
+
+.postcardStack[data-flipped="true"] { transform: rotateY(180deg); }
+
+.postcardFront,
+.postcardBack {
+  display: grid;
+  grid-area: 1 / 1;
+  align-content: center;
+  min-height: 10rem;
+  overflow: hidden;
+  border: 1px solid var(--arn-color-border-strong);
+  border-radius: theme(borderRadius.ds-md);
+  background: var(--paper);
+  color: var(--arn-color-accent-ink);
+  backface-visibility: hidden;
+}
+
+.postcardFront img {
+  aspect-ratio: 16 / 9;
+}
+
+.postcardBack {
+  --postal-ink: color-mix(in srgb, var(--arn-color-accent-ink) 72%, var(--arn-status-warning));
+  --postal-rule: color-mix(in srgb, var(--postal-ink) 31%, transparent);
+  --stamp-paper: color-mix(in srgb, var(--arn-status-warning) 23%, var(--paper));
+  grid-template-rows: auto 1fr auto;
+  gap: theme(spacing.ds-3);
+  padding: clamp(.75rem, 3vw, 1.75rem);
+  background:
+    repeating-linear-gradient(0deg, transparent 0 3px, color-mix(in srgb, var(--postal-ink) 3%, transparent) 3px 4px),
+    radial-gradient(ellipse at center, var(--paper) 45%, color-mix(in srgb, var(--paper) 88%, var(--arn-status-warning)));
+  transform: rotateY(180deg);
+}
+
+.postcardHeading {
+  padding-bottom: theme(spacing.ds-2);
+  border-bottom: 1px solid var(--postal-rule);
+  color: var(--postal-ink);
+  font-size: theme(fontSize.ds-body);
+  font-weight: 600;
+  text-align: center;
+}
+
+.postcardInterior {
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+}
+
+.postcardInterior .paperMessage {
+  align-self: center;
+  padding: theme(spacing.ds-2) clamp(.5rem, 3vw, 1.5rem) theme(spacing.ds-2) 0;
+}
+
+.postcardAddress {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: theme(spacing.ds-3);
+  padding-inline-start: clamp(.5rem, 2.5vw, 1.25rem);
+  border-inline-start: 1px solid var(--postal-rule);
+  color: var(--postal-ink);
+}
+
+.postage {
+  position: relative;
+  display: flex;
+  justify-content: flex-end;
+  min-height: 3rem;
+}
+
+.stamp {
+  display: grid;
+  width: clamp(2.25rem, 9vw, 3.75rem);
+  aspect-ratio: 4 / 5;
+  place-items: center;
+  align-self: flex-start;
+  border: 3px dotted var(--paper);
+  outline: 1px solid var(--postal-rule);
+  outline-offset: -5px;
+  background: var(--stamp-paper);
+  color: var(--postal-ink);
+  font-size: 1rem;
+  transform: rotate(5deg);
+}
+
+.postmark {
+  position: absolute;
+  inset-inline-end: clamp(1.5rem, 6vw, 2.75rem);
+  inset-block-start: 40%;
+  width: clamp(1.45rem, 6vw, 2.75rem);
+  aspect-ratio: 1;
+  border: 3px double var(--postal-ink);
+  border-radius: 50%;
+  opacity: .62;
+  transform: rotate(-13deg);
+}
+
+.postmark::after {
+  position: absolute;
+  inset-block: 30%;
+  inset-inline: 12%;
+  border-block: 1px solid;
+  content: "";
+}
+
+.addressLines {
+  display: grid;
+  gap: theme(spacing.ds-2);
+  padding-bottom: theme(spacing.ds-1);
+  font-size: 12px;
+}
+
+.addressLines span:empty {
+  min-height: .75rem;
+  border-bottom: 1px dotted var(--postal-rule);
+}
+
+.cardCaption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: theme(spacing.ds-2);
+}
+
+.paperMessage {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.8;
+}
+
+.flipHint {
+  color: var(--postal-ink);
+  font-size: 12px;
+  text-align: end;
+}
+
+.envelope {
+  --paper: color-mix(in srgb, var(--arn-status-warning) 10%, white);
+  --envelope-paper: color-mix(in srgb, var(--arn-status-warning) 26%, var(--paper));
+  --envelope-fold: color-mix(in srgb, var(--envelope-paper) 74%, var(--arn-status-warning));
+  --envelope-rule: color-mix(in srgb, var(--arn-color-accent-ink) 24%, var(--envelope-paper));
+  --envelope-flap-height: clamp(4.75rem, 15vw, 6.25rem);
+  --envelope-seal: color-mix(in srgb, var(--arn-status-danger) 52%, var(--arn-color-accent-ink));
+  max-width: 33rem;
+  margin-inline: auto;
+}
+
+.envelopeButton {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  width: 100%;
+  min-height: clamp(10.75rem, 31vw, 14rem);
+  place-items: center;
+  overflow: hidden;
+  padding: calc(var(--envelope-flap-height) + theme(spacing.ds-6)) theme(spacing.ds-4) theme(spacing.ds-3);
+  border: 1px solid var(--envelope-rule);
+  border-radius: theme(borderRadius.ds-md);
+  background: linear-gradient(150deg, var(--envelope-fold), var(--envelope-paper));
+  box-shadow: var(--arn-shadow-card);
+  color: var(--arn-color-accent-ink);
+  text-align: center;
+  perspective: 650px;
+  transition: border-color 180ms ease;
+}
+
+.envelopeButton::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(to top, var(--paper), var(--envelope-paper));
+  clip-path: polygon(0 0, 50% 64%, 100% 0, 100% 100%, 0 100%);
+  content: "";
+}
+
+.envelopeButton::after {
+  position: absolute;
+  z-index: -1;
+  inset: 44% 0 0;
+  background: linear-gradient(to top, var(--envelope-paper), var(--paper));
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  content: "";
+}
+
+.envelopeFlap {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--envelope-flap-height);
+  filter: drop-shadow(0 2px 2px var(--envelope-rule));
+  transform-origin: top;
+  transition: transform 360ms ease-in-out;
+}
+
+.envelopeFlap::before {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(var(--paper), var(--envelope-paper));
+  clip-path: polygon(0 0, 100% 0, 53% 98%, 50% 100%, 47% 98%);
+  content: "";
+}
+
+.envelopeSeal {
+  position: absolute;
+  inset-block-start: var(--envelope-flap-height);
+  inset-inline-start: 50%;
+  display: grid;
+  width: 2.375rem;
+  aspect-ratio: 1;
+  place-items: center;
+  border: 3px double var(--paper);
+  border-radius: 50%;
+  background: var(--envelope-seal);
+  box-shadow: 0 2px 4px var(--envelope-rule);
+  color: var(--paper);
+  transform: translate(-50%, -50%) rotate(-12deg);
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.envelopeCaption {
+  display: grid;
+  gap: theme(spacing.ds-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.envelopeCaption strong { font-weight: 600; }
+.envelopeCaption > span { font-size: 12px; text-decoration: underline; text-underline-offset: 3px; }
+.envelopeButton:hover { border-color: var(--arn-color-accent-ink); }
+.envelope[data-open="true"] .envelopeFlap { transform: rotateX(90deg); }
+.envelope[data-open="true"] .envelopeSeal { opacity: 0; transform: translate(-50%, -80%) rotate(-18deg) scale(.85); }
+
+.letterPaper {
+  margin: theme(spacing.ds-2) auto 0;
+  width: calc(100% - theme(spacing.ds-4));
+  padding: clamp(1rem, 5vw, 2rem);
+  border: 1px solid var(--envelope-rule);
+  border-radius: theme(borderRadius.ds-sm);
+  background: linear-gradient(145deg, white, var(--paper));
+  box-shadow: var(--arn-shadow-card);
+  color: var(--arn-color-accent-ink);
+  animation: unfold 420ms 180ms ease-out both;
+}
+
+@keyframes unfold {
+  from { opacity: 0; transform: translateY(-1.25rem); clip-path: inset(0 0 100%); }
+  to { opacity: 1; transform: translateY(0); clip-path: inset(0); }
+}
+
+.recorder {
+  display: grid;
+  gap: theme(spacing.ds-3);
+  padding: theme(spacing.ds-3);
+  border: 1px solid var(--arn-color-border-strong);
+  background: var(--arn-color-surface-raised);
+  color: var(--arn-color-text-primary);
+}
+
+.recorder audio { width: 100%; }
+.recorder svg { color: var(--arn-color-accent-soft); }
+
+.recorderHeader {
+  display: flex;
+  align-items: center;
+  gap: theme(spacing.ds-3);
+}
+
+.cassette {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: theme(spacing.ds-1);
+  padding: theme(spacing.ds-1) theme(spacing.ds-2);
+  border: 1px solid var(--arn-color-border-strong);
+  border-radius: theme(borderRadius.ds-sm);
+  background: var(--arn-color-canvas);
+}
+
+.cassette span {
+  width: 1.125rem;
+  aspect-ratio: 1;
+  border: 2px solid var(--arn-color-accent-soft);
+  border-right-color: var(--arn-color-border);
+  border-radius: 50%;
+}
+
+.recorder[data-playing="true"] .cassette span { animation: spool 1.4s linear infinite; }
+@keyframes spool { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .postcardStack, .envelopeFlap, .envelopeSeal { transition: none; }
+  .letterPaper, .recorder[data-playing="true"] .cassette span { animation: none; }
+}

@@ -12,6 +12,7 @@ import { bookRatings, readBookRating, type BookRating } from "@/data/bookRatings
 import { findDraftWriter, getWriterIdentities, maxPenNameLength, readPostingIdentityId, saveWriterPenName, writerIdentities } from "@/data/reader-profile";
 import { maxSecondaryCategories, normalizeSecondaryCategories } from "@/data/storyCategories";
 import { readManagedWriterStory, readWriterDrafts, saveWriterDraft, untitledWriterDraft, type WriterDraft } from "@/data/writer-drafts";
+import { fanficTitleHelp, hasFanficSource } from "@/data/writer-fanfic-title";
 import { writerProjectHref } from "@/data/writer-projects";
 import WriterDraftDangerZone from "./WriterDraftDangerZone";
 import { writerStoryFormats, writerStoryTypes } from "./writerStoryOptions";
@@ -56,6 +57,8 @@ export default function WriterNewStory({ draftId }: { draftId?: string }) {
   const heading = draftId ? "แก้ไขข้อมูลเรื่อง" : "สร้างเรื่องใหม่";
   const backHref = draftId ? writerProjectHref(draftId) : "/write/projects";
   const titleIconLabel = existingDraft ? getBookTitleIconLabel(existingDraft) : "";
+  const isFanfic = (existingDraft?.mode ?? mode) === "fanfic";
+  const titleDescription = [titleIconLabel && "story-title-kind", isFanfic && "story-title-help"].filter(Boolean).join(" ");
 
   useEffect(() => {
     try {
@@ -167,6 +170,7 @@ export default function WriterNewStory({ draftId }: { draftId?: string }) {
     event.preventDefault();
     if (!penName) { setError("กรุณาเลือกหรือสร้างนามปากกาก่อน"); penNameSelect.current?.focus(); return; }
     if (!title.trim() || title.trim() === untitledWriterDraft) { setError("กรุณากรอกชื่อเรื่อง"); titleInput.current?.focus(); return; }
+    if (isFanfic && !hasFanficSource(title)) { setError(fanficTitleHelp); titleInput.current?.focus(); return; }
     if (existingDraft && !cover) {
       setCoverError("กรุณาอัปโหลดภาพปกก่อนบันทึก");
       coverUploadButton.current?.focus();
@@ -188,7 +192,7 @@ export default function WriterNewStory({ draftId }: { draftId?: string }) {
   }
 
   return <div className={styles.page}>
-    <CompactPageHeader backHref={backHref} backLabel={draftId ? "กลับไปหน้าจัดการเรื่อง" : "กลับ Writer Studio"} brandHref="/write/projects" context="Writer Studio" title={heading} />
+    <CompactPageHeader backHref={backHref} backLabel={draftId ? "กลับไปหน้าจัดการเรื่อง" : "กลับ Writer Studio"} brandHref="/write/projects" context="Writer Studio" title={heading} sticky />
 
     <main className={styles.main}>
       <nav className={styles.breadcrumb} aria-label="เส้นทางหน้า"><Link href={backHref}>{draftId ? "จัดการเรื่อง" : "Writer Studio"}</Link><span aria-hidden="true">/</span><span aria-current="page">{heading}</span></nav>
@@ -249,14 +253,17 @@ export default function WriterNewStory({ draftId }: { draftId?: string }) {
         </div>
         <div className={styles.field}>
           <label htmlFor="story-title">ชื่อเรื่อง <span className={styles.required}>*</span></label>
-          <div className={titleIconLabel ? `ds-input ${styles.titleWithIcons}` : undefined}>
-            {titleIconLabel && <>
-              <span className="inline-flex shrink-0 items-center pl-ds-3" title={titleIconLabel}>
-                <BookTitleIcons mode={existingDraft?.mode} format={existingDraft?.format} />
-              </span>
-              <span id="story-title-kind" className="sr-only">{titleIconLabel}</span>
-            </>}
-            <input ref={titleInput} id="story-title" className={`${styles.input} ${titleIconLabel ? "" : "ds-input"}`} aria-describedby={titleIconLabel ? "story-title-kind" : undefined} placeholder="ตั้งชื่อเรื่องของคุณ..." value={title} onChange={(event) => setTitle(event.target.value)} required maxLength={150} />
+          <div>
+            <div className={titleIconLabel ? `ds-input ${styles.titleWithIcons}` : undefined}>
+              {titleIconLabel && <>
+                <span className="inline-flex shrink-0 items-center pl-ds-3" title={titleIconLabel}>
+                  <BookTitleIcons mode={existingDraft?.mode} format={existingDraft?.format} />
+                </span>
+                <span id="story-title-kind" className="sr-only">{titleIconLabel}</span>
+              </>}
+              <input ref={titleInput} id="story-title" className={`${styles.input} ${titleIconLabel ? "" : "ds-input"}`} aria-describedby={titleDescription || undefined} placeholder="ตั้งชื่อเรื่องของคุณ..." value={title} onChange={(event) => setTitle(event.target.value)} required maxLength={150} />
+            </div>
+            {isFanfic && <p id="story-title-help" className="mt-ds-1 text-ds-caption text-arn-muted">{fanficTitleHelp}</p>}
           </div>
         </div>
         <div className={styles.field}><label htmlFor="story-description">คำโปรย</label><div className={styles.description}><textarea id="story-description" className={`ds-input ${styles.input}`} placeholder="แนะนำเรื่องราวของคุณสั้น ๆ เพื่อดึงดูดผู้อ่าน..." value={description} onChange={(event) => setDescription(event.target.value)} maxLength={500} rows={4} aria-describedby="description-count" /><span id="description-count" className={styles.counter}>{description.length}/500</span></div></div>

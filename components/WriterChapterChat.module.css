@@ -1,0 +1,154 @@
+.chatTheme {
+  --chat-accent: var(--arn-color-accent);
+  --chat-action-ink: var(--arn-color-accent-ink);
+  --chat-panel: var(--arn-color-surface);
+  --chat-backdrop: var(--arn-color-canvas);
+  --chat-incoming: var(--arn-color-surface-soft);
+  --chat-outgoing: color-mix(in srgb, var(--chat-accent) 15%, var(--arn-color-surface-raised));
+  --chat-border: color-mix(in srgb, var(--chat-accent) 20%, var(--chat-panel));
+  color-scheme: dark;
+}
+
+.chatTheme[data-chat-theme="mint"],
+.chatTheme[data-chat-theme="cream"] {
+  color-scheme: light;
+  --chat-panel: white;
+  --chat-action-ink: var(--chat-panel);
+  --chat-backdrop: color-mix(in srgb, var(--chat-accent) 14%, white);
+  --chat-incoming: white;
+  --chat-outgoing: color-mix(in srgb, var(--chat-accent) 62%, white);
+  --chat-border: color-mix(in srgb, var(--chat-ink) 16%, var(--chat-backdrop));
+  --chat-ink: var(--arn-color-accent-ink);
+  --arn-color-text-primary: var(--chat-ink);
+  --arn-color-text-muted: color-mix(in srgb, var(--chat-ink) 75%, white);
+  --arn-color-surface: var(--chat-panel);
+  --arn-color-surface-soft: color-mix(in srgb, var(--chat-accent) 10%, white);
+  --arn-color-surface-raised: var(--chat-backdrop);
+  --arn-color-border: var(--chat-border);
+  --arn-color-border-strong: color-mix(in srgb, var(--chat-ink) 38%, var(--chat-backdrop));
+  --arn-color-accent-soft: color-mix(in srgb, var(--chat-ink) 72%, var(--chat-accent));
+  --arn-color-accent: color-mix(in srgb, var(--chat-ink) 80%, var(--chat-accent));
+  --arn-color-accent-strong: var(--arn-color-accent-soft);
+}
+
+.chatTheme[data-chat-theme="mint"] {
+  --chat-accent: color-mix(in srgb, var(--arn-accent-community) 40%, white);
+}
+
+.chatTheme[data-chat-theme="cream"] {
+  --chat-accent: color-mix(in srgb, var(--arn-status-warning) 42%, white);
+}
+
+.chatTheme[data-chat-theme="mint"] :global(.ds-button-primary),
+.chatTheme[data-chat-theme="cream"] :global(.ds-button-primary) {
+  color: var(--chat-panel);
+}
+
+.editorFrame,
+.previewFrame {
+  overflow: hidden;
+  border: 1px solid var(--chat-border, var(--arn-color-border));
+  border-radius: theme(borderRadius.ds-xl);
+}
+
+.chatSurface,
+.previewFrame {
+  background: var(--chat-backdrop);
+  color: var(--arn-color-text-primary);
+}
+
+.editorFrame :global([data-chat-photo]) {
+  width: 12rem;
+}
+
+.chatSurface :global(.ds-input) {
+  transition-property: border-color, box-shadow;
+}
+
+.previewFrame {
+  max-width: 42rem;
+  margin-inline: auto;
+}
+
+.insertButton {
+  color: var(--arn-color-text-muted);
+}
+
+.insertButton:hover,
+.insertButton:focus-visible {
+  background: var(--chat-panel);
+  color: var(--arn-color-accent-soft);
+}
+
+.roomHeader,
+.readingBar {
+  display: flex;
+  align-items: center;
+  gap: theme(spacing.ds-3);
+  padding: theme(spacing.ds-2) theme(spacing.ds-3);
+  background: var(--chat-panel);
+}
+
+.roomHeader {
+  border-bottom: 1px solid var(--chat-border);
+}
+
+.roomAvatar {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  overflow: hidden;
+  border: 2px solid var(--chat-panel);
+  border-radius: 50%;
+  background: var(--chat-outgoing);
+}
+
+.incoming,
+.outgoing {
+  border-color: var(--chat-border);
+}
+
+.incoming {
+  border-start-start-radius: theme(borderRadius.ds-sm);
+  background: var(--chat-incoming);
+}
+
+.outgoing {
+  border-start-end-radius: theme(borderRadius.ds-sm);
+  background: var(--chat-outgoing);
+}
+
+.readingBar {
+  border-top: 1px solid var(--chat-border);
+}
+
+.readingProgress {
+  width: 100%;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  appearance: none;
+  background: var(--chat-border);
+}
+
+.readingProgress::-webkit-progress-bar { background: var(--chat-border); }
+.readingProgress::-webkit-progress-value { border-radius: 999px; background: var(--arn-color-accent); }
+.readingProgress::-moz-progress-bar { border-radius: 999px; background: var(--arn-color-accent); }
+
+.chatTheme .readingBar .nextButton {
+  border-color: var(--arn-color-accent);
+  background: var(--arn-color-accent);
+  color: var(--chat-action-ink);
+}
+
+.chatTheme .readingBar .nextButton:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--arn-color-accent) 86%, var(--arn-color-text-primary));
+}
+
+.chatTheme .readingBar .nextButton:disabled {
+  border-color: var(--chat-border);
+  background: var(--chat-backdrop);
+  color: var(--arn-color-text-muted);
+}
+

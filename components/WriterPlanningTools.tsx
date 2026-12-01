@@ -1,44 +1,67 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { faChevronRight, faLightbulb, faPlus, faShareNodes, faUsers, faXmark } from "@fortawesome/free-solid-svg-icons";
+import { faArrowRight, faLightbulb, faMagnifyingGlass, faPen, faPlus, faShareNodes, faUsers, faWandMagicSparkles, faXmark } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { deleteWriterPlanningEntry, saveWriterPlanningEntry, type WriterCharacter } from "@/data/writer-drafts";
 import { cleanPlanningValues, isCharacterRelationship, isPlanningBoard, planningTools, type PlanningEntry, type PlanningTool } from "@/data/writer-planning";
 import WriterPlanningBoards, { PlanningChapter, type PlanningChapters } from "./WriterPlanningBoards";
+import WriterCollapsibleSection from "./WriterCollapsibleSection";
 import WriterPlanningDelete from "./WriterPlanningDelete";
 import WriterProjectCharacters, { CharacterPortrait } from "./WriterProjectCharacters";
 
 const button = "min-h-11 gap-ds-2 px-ds-3 text-ds-body-sm";
 const input = "ds-input min-h-11 w-full min-w-0 px-ds-3 py-ds-2 text-ds-body";
 const tools = [
-  { id: "characters", title: "คลังตัวละคร", icon: faUsers },
-  { id: "relationships", title: planningTools.relationships.title, icon: faShareNodes },
-  { id: "foreshadowing", title: planningTools.foreshadowing.title, icon: faLightbulb },
+  { id: "characters", title: "คลังตัวละคร", mobileTitle: "ตัวละคร", icon: faUsers },
+  { id: "relationships", title: planningTools.relationships.title, mobileTitle: "ความสัมพันธ์", icon: faShareNodes },
+  { id: "foreshadowing", title: planningTools.foreshadowing.title, mobileTitle: "ปม–เฉลย", icon: faLightbulb },
 ] as const;
 
 export default function WriterPlanningTools({ storyId, characters, entries, chapters }: {
   storyId: string; characters: WriterCharacter[]; entries: PlanningEntry[]; chapters: PlanningChapters;
 }) {
   const [active, setActive] = useState<(typeof tools)[number]["id"]>("characters");
+  const toolPicker = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
+  const relationships = entries.filter((entry) => entry.tool === "relationships");
+  const foreshadowing = entries.filter((entry) => entry.tool === "foreshadowing");
+  const counts = { characters: characters.length, relationships: relationships.length, foreshadowing: foreshadowing.length };
+
+  function selectTool(id: typeof active) {
+    if (id === active) return;
+    setActive(id);
+
+    const panelTop = content.current?.getBoundingClientRect().top;
+    if (panelTop !== undefined && window.matchMedia("(width < 640px)").matches && panelTop > window.innerHeight - 160) {
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      toolPicker.current?.scrollIntoView({ block: "start", behavior: reduceMotion ? "instant" : "smooth" });
+    }
+  }
+
   return (
-    <section className="ds-card min-w-0 p-ds-4 md:p-ds-6" aria-labelledby="project-planning-title">
-      <h2 id="project-planning-title" className="text-ds-h3 md:text-ds-h2">เครื่องมือช่วยเขียน</h2>
-      <div role="group" aria-label="เลือกเครื่องมือช่วยเขียน" className="mt-ds-4 grid grid-cols-2 gap-ds-2 rounded-ds-md border border-arn-border bg-arn-surface p-ds-2 md:grid-cols-3">
-        {tools.map(({ id, title, icon }) => (
-          <button key={id} type="button" aria-pressed={active === id} onClick={() => setActive(id)}
-            className={`flex min-h-11 min-w-0 items-center justify-center gap-ds-2 rounded-ds-md border px-ds-1 py-ds-2 text-center text-ds-body-sm transition-colors last:col-span-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-arn-accent md:last:col-span-1 ${active === id ? "border-arn-border-strong bg-arn-raised font-medium text-arn-accent-soft" : "border-transparent text-arn-muted hover:bg-arn-raised hover:text-arn-text"}`}>
-            <FontAwesomeIcon icon={icon} className="h-4 w-4 shrink-0" aria-hidden="true" /><span>{title}</span>
+    <WriterCollapsibleSection id="project-planning-tools" title="เครื่องมือช่วยเขียน" icon={faWandMagicSparkles}>
+      <div ref={toolPicker} role="group" aria-label="เลือกเครื่องมือช่วยเขียน" className="mt-ds-3 grid scroll-mt-24 grid-cols-3 gap-ds-1 sm:mt-ds-4 sm:gap-ds-2">
+        {tools.map(({ id, title, mobileTitle, icon }) => (
+          <button key={id} type="button" aria-label={title} aria-pressed={active === id} aria-controls="project-planning-content" onClick={() => selectTool(id)}
+            className={`ds-focus grid min-h-12 min-w-0 grid-cols-[auto_auto] items-center justify-center gap-x-ds-1 rounded-ds-md border px-ds-1 py-ds-2 text-center text-ds-meta font-medium transition-colors sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-x-ds-2 sm:px-ds-2 sm:text-left sm:text-ds-body-sm lg:px-ds-3 ${active === id ? "border-arn-accent bg-arn-raised text-arn-accent-soft" : "border-arn-border bg-arn-surface text-arn-muted hover:border-arn-border-strong hover:text-arn-text"}`}>
+            <span className="col-start-1 row-start-1 grid h-6 w-6 place-items-center rounded-ds-sm bg-arn-raised sm:h-8 sm:w-8" aria-hidden="true">
+              <FontAwesomeIcon icon={icon} className="h-4 w-4" />
+            </span>
+            <span className="col-span-2 col-start-1 row-start-2 sm:col-span-1 sm:col-start-2 sm:row-start-1">
+              <span className="sm:hidden">{mobileTitle}</span><span className="hidden sm:inline">{title}</span>
+            </span>
+            <span className="ds-chip col-start-2 row-start-1 justify-self-center px-ds-2 tabular-nums sm:col-start-3" aria-hidden="true">{counts[id].toLocaleString("th-TH")}</span>
           </button>
         ))}
       </div>
-      <div className="mt-ds-5">
+      <div ref={content} id="project-planning-content" className="mt-ds-3 border-t border-arn-border pt-ds-3 sm:mt-ds-5 sm:pt-ds-4">
         {active === "characters" ? <WriterProjectCharacters storyId={storyId} characters={characters} entries={entries} /> : (
           <PlanningPanel key={active} storyId={storyId} tool={active} characters={characters} chapters={chapters}
-            entries={entries.filter((entry) => entry.tool === active)} />
+            entries={active === "relationships" ? relationships : foreshadowing} />
         )}
       </div>
-    </section>
+    </WriterCollapsibleSection>
   );
 }
 
@@ -58,7 +81,7 @@ function PlanningPanel({ storyId, tool, characters, entries, chapters }: {
     <section className="min-w-0" aria-labelledby="planning-panel-title">
       <header className="flex flex-wrap items-center justify-between gap-ds-3">
         <h3 id="planning-panel-title" className="text-ds-h3">{definition.title}</h3>
-        <button type="button" disabled={needsCharacters} className={`ds-button-secondary ${button} disabled:cursor-not-allowed disabled:opacity-50`} aria-haspopup="dialog" onClick={() => setEditing(null)}>
+        <button type="button" disabled={needsCharacters} className={`ds-button-primary ${button} disabled:cursor-not-allowed disabled:opacity-50`} aria-haspopup="dialog" onClick={() => setEditing(null)}>
           <FontAwesomeIcon icon={faPlus} className="h-4 w-4" aria-hidden="true" />{definition.add}
         </button>
       </header>
@@ -83,17 +106,17 @@ function PlanningPanel({ storyId, tool, characters, entries, chapters }: {
             <li key={entry.id} className="min-w-0 rounded-ds-md border border-arn-border bg-arn-surface p-ds-3 md:p-ds-4">
               <div className="flex items-start justify-between gap-ds-3">
                 <div className="min-w-0 break-words">
-                  <h4 className="text-ds-body font-medium">{entry.values.title}</h4>
+                  <h4 className="text-ds-body font-semibold">{entry.values.title}</h4>
                   {entry.values.category && <span className="ds-chip mt-ds-2 px-ds-2">{entry.values.category}</span>}
                   {entry.values.status && <span className={`ds-chip mt-ds-2 px-ds-2 ${entry.values.status === "เฉลยแล้ว" ? "text-arn-accent-soft" : ""}`}>{entry.values.status}</span>}
                 </div>
                 <button type="button" className={`ds-button-secondary shrink-0 ${button}`} aria-haspopup="dialog"
-                  aria-label={`แก้ไข ${entry.values.title}`} onClick={() => setEditing(entry)}>แก้ไข</button>
+                  aria-label={`แก้ไข ${entry.values.title}`} onClick={() => setEditing(entry)}><FontAwesomeIcon icon={faPen} className="h-3 w-3" aria-hidden="true" />แก้ไข</button>
               </div>
               {entry.values.detail && <p className="mt-ds-3 whitespace-pre-wrap break-words text-ds-body-sm text-arn-muted">{entry.values.detail}</p>}
-              {tool === "foreshadowing" && <dl className="mt-ds-3 grid gap-ds-3 border-t border-arn-border pt-ds-3 md:grid-cols-2">
-                <PlotBeat label="เบาะแสที่ปูไว้" chapter={entry.values.setupChapter} notes={entry.values.setup} chapters={chapters} />
-                <PlotBeat label="สิ่งที่จะเฉลย" chapter={entry.values.payoffChapter} notes={entry.values.payoff} chapters={chapters} />
+              {tool === "foreshadowing" && <dl className="mt-ds-3 grid gap-ds-2 md:grid-cols-2">
+                <PlotBeat label="เบาะแสที่ปูไว้" icon={faMagnifyingGlass} chapter={entry.values.setupChapter} notes={entry.values.setup} chapters={chapters} />
+                <PlotBeat label="สิ่งที่จะเฉลย" icon={faLightbulb} chapter={entry.values.payoffChapter} notes={entry.values.payoff} chapters={chapters} />
               </dl>}
             </li>
           ))}
@@ -111,21 +134,18 @@ function RelationshipCard({ entry, from, to, focusCharacter, onFocusCharacter, o
   onFocusCharacter: (id: string) => void; onEdit: () => void;
 }) {
   return (
-    <li className="min-w-0 rounded-ds-md border border-arn-border bg-arn-surface">
-      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)_minmax(0,1fr)] items-center px-ds-2 py-ds-4 sm:px-ds-4 md:px-ds-5">
+    <li className="min-w-0 rounded-ds-md border border-arn-border bg-arn-surface p-ds-3 md:p-ds-4">
+      <div className="flex items-center justify-between gap-ds-3">
+        <h4 className="min-w-0 break-words text-ds-body font-semibold">{entry.values.title}</h4>
+        <button type="button" className={`ds-button-secondary shrink-0 ${button}`} aria-haspopup="dialog"
+          aria-label={`แก้ไข ${entry.values.title}`} onClick={onEdit}><FontAwesomeIcon icon={faPen} className="h-3 w-3" aria-hidden="true" />แก้ไข</button>
+      </div>
+      <div className="mt-ds-3 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-ds-2 sm:gap-ds-3">
         <RelationshipCharacter character={from} endpoint="ตัวละครต้นทาง" focusCharacter={focusCharacter} onFocusCharacter={onFocusCharacter} />
-        <div className="relative flex min-w-0 items-center justify-center pl-ds-1 pr-ds-3 sm:px-ds-4">
-          <span aria-hidden="true" className="absolute inset-x-0 top-1/2 border-t border-arn-border-strong" />
-          <FontAwesomeIcon icon={faChevronRight} className="absolute right-0 top-1/2 h-3 w-3 -translate-y-1/2 bg-arn-surface text-arn-accent" aria-hidden="true" />
-          <h4 className="relative z-[1] max-w-full break-words rounded-ds-md border border-arn-border-strong bg-arn-raised px-ds-1 py-ds-1 text-center text-ds-meta font-medium text-arn-accent-soft sm:px-ds-3 sm:py-ds-2 sm:text-ds-body-sm">{entry.values.title}</h4>
-        </div>
+        <FontAwesomeIcon icon={faArrowRight} className="h-4 w-4 text-arn-accent-soft" aria-hidden="true" />
         <RelationshipCharacter character={to} endpoint="ตัวละครปลายทาง" focusCharacter={focusCharacter} onFocusCharacter={onFocusCharacter} />
       </div>
-      <div className="grid gap-ds-3 border-t border-arn-border px-ds-3 py-ds-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center md:px-ds-5">
-        {entry.values.detail && <p className="min-w-0 whitespace-pre-wrap break-words text-ds-body-sm text-arn-muted">{entry.values.detail}</p>}
-        <button type="button" className={`ds-button-secondary justify-self-end sm:col-start-2 ${button}`} aria-haspopup="dialog"
-          aria-label={`แก้ไข ${entry.values.title}`} onClick={onEdit}>แก้ไข</button>
-      </div>
+      {entry.values.detail && <p className="mt-ds-3 whitespace-pre-wrap break-words text-ds-body-sm text-arn-muted">{entry.values.detail}</p>}
     </li>
   );
 }
@@ -138,7 +158,7 @@ function RelationshipCharacter({ character, endpoint, focusCharacter, onFocusCha
   return (
     <button type="button" aria-label={`${endpoint} ${character.name} กรองความสัมพันธ์`} aria-pressed={active}
       onClick={() => onFocusCharacter(active ? "" : character.id)}
-      className={`ds-focus flex min-w-0 flex-col items-center gap-ds-2 rounded-ds-md border bg-arn-raised p-ds-2 text-center transition-colors hover:border-arn-border-strong md:flex-row md:p-ds-3 md:text-left ${active ? "border-arn-accent text-arn-accent-soft" : "border-arn-border"}`}>
+      className={`ds-focus flex min-w-0 self-stretch flex-col items-center justify-center gap-ds-2 rounded-ds-md border bg-arn-raised p-ds-2 text-center transition-colors hover:border-arn-border-strong sm:flex-row sm:justify-start sm:text-left ${active ? "border-arn-accent text-arn-accent-soft" : "border-arn-border"}`}>
       <CharacterPortrait image={character.image} alt="" compact />
       <span className="min-w-0 break-words text-ds-body-sm font-medium md:text-ds-body">
         {character.name}
@@ -148,11 +168,12 @@ function RelationshipCharacter({ character, endpoint, focusCharacter, onFocusCha
   );
 }
 
-function PlotBeat({ label, chapter, notes, chapters }: { label: string; chapter: string; notes: string; chapters: PlanningChapters }) {
+function PlotBeat({ label, icon, chapter, notes, chapters }: { label: string; icon: typeof faLightbulb; chapter: string; notes: string; chapters: PlanningChapters }) {
   return (
-    <div className="min-w-0 rounded-ds-md bg-arn-raised p-ds-3">
+    <div className="min-w-0 rounded-ds-md border border-arn-border bg-arn-raised p-ds-3">
       <dt className="flex flex-wrap items-center justify-between gap-ds-2 text-ds-body-sm font-medium text-arn-accent-soft">
-        {label}<PlanningChapter value={chapter} chapters={chapters} />
+        <span className="inline-flex items-center gap-ds-2"><FontAwesomeIcon icon={icon} className="h-3.5 w-3.5" aria-hidden="true" />{label}</span>
+        <PlanningChapter value={chapter} chapters={chapters} />
       </dt>
       <dd className="mt-ds-2 whitespace-pre-wrap break-words text-ds-body-sm text-arn-muted">{notes}</dd>
     </div>

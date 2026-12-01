@@ -1,6 +1,7 @@
 import type { CategoryBook } from "@/data/categoryBooks";
 import { withCatalogPenName } from "@/data/writerAccounts";
 import { withStoryCover } from "@/data/storyCovers";
+import { rainCatalogBook, skyCatalogBook } from "@/data/writer-projects";
 
 const discoverySamples: {
   title: string;
@@ -22,17 +23,7 @@ const discoverySamples: {
         likes: "32.1K",
         image: "/images/book-not-just-friends.webp",
       },
-      {
-        title: "Sky of Tomorrow",
-        author: "AkiStudio",
-        category: "แฟนตาซี",
-        bookRating: "PG-13",
-        secondaryCategories: ["ผจญภัย"],
-        episodes: "26",
-        views: "620K",
-        likes: "14.1K",
-        image: "/images/book-sky-tomorrow.webp",
-      },
+      skyCatalogBook,
       {
         title: "Pixel Heart",
         author: "Mochi",
@@ -110,16 +101,7 @@ const discoverySamples: {
         likes: "18.6K",
         image: "/images/book-tulip-bound.webp",
       },
-      {
-        title: "ภาพถ่ายในสายฝน",
-        author: "mebell",
-        category: "โรแมนติก",
-        secondaryCategories: ["ดราม่า"],
-        episodes: "19",
-        views: "620K",
-        likes: "12.4K",
-        image: "/images/book-photographs-rain.webp",
-      },
+      rainCatalogBook,
       {
         title: "บ้านหลังสุดท้าย",
         author: "NaowWriter",
@@ -216,17 +198,6 @@ const discoverySamples: {
     title: "อ่านต่อ",
     subtitle: "กลับไปอ่านเรื่องที่คุณกำลังติดตามต่อได้ทันที",
     books: [
-      {
-        title: "Sky of Tomorrow",
-        author: "AkiStudio",
-        category: "แฟนตาซี",
-        bookRating: "PG-13",
-        episodes: "26",
-        views: "620K",
-        likes: "14.1K",
-        image: "/images/book-sky-tomorrow.webp",
-        status: "completed",
-      },
       {
         title: "Lemon Days",
         author: "sorani",

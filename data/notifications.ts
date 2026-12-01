@@ -22,13 +22,6 @@ export const notificationKinds: Record<NotificationItem["kind"], string> = {
 
 export const notifications: readonly NotificationItem[] = [
   {
-    id: "sky-of-tomorrow-21", kind: "episode",
-    title: "Sky of Tomorrow อัปเดตตอนที่ 21 แล้ว",
-    description: "ตอนที่ 21 — แสงจากความมืด",
-    time: "5 นาทีที่แล้ว", image: "/images/book-sky-tomorrow.webp",
-    href: `/read/episode?${new URLSearchParams({ title: "Sky of Tomorrow", mode: "novel", episode: "21" })}`,
-  },
-  {
     id: "clockwork-review-reply", kind: "reply",
     title: "มีการตอบกลับในกระทู้รีวิว The Clockwork Garden",
     description: "เห็นด้วยเลยครับ ตอนอ่านรอบแรกผมจำคำบรรยายได้เพราะภาพสวย พอกลับไปดูถึงรู้ว่าที่จำได้นั่นแหละคือเบาะแส",

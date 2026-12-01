@@ -7,6 +7,7 @@ import { faCheck, faLock, faXmark } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { getWriterIdentities, readPostingIdentityId, type WriterIdentity } from "@/data/reader-profile";
 import { saveWriterDraft, type WriterDraft } from "@/data/writer-drafts";
+import { fanficTitleHelp, hasFanficSource } from "@/data/writer-fanfic-title";
 import { writerStoryFormats, writerStoryTypes } from "./writerStoryOptions";
 
 const choiceClass = "relative flex min-w-0 cursor-pointer items-center rounded-ds-md border border-arn-border-strong bg-arn-surface p-ds-2 hover:border-arn-accent has-[:checked]:border-arn-accent has-[:checked]:bg-arn-accent/10 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-arn-accent";
@@ -17,6 +18,7 @@ export default function WriterQuickCreate({ writers, onClose, onCreated }: {
   onCreated: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const titleInput = useRef<HTMLInputElement>(null);
   const [mode, setMode] = useState<WriterDraft["mode"]>("novel");
   const [format, setFormat] = useState<NonNullable<WriterDraft["format"]>>("prose");
   const [writerId, setWriterId] = useState(() => readPostingIdentityId());
@@ -31,6 +33,11 @@ export default function WriterQuickCreate({ writers, onClose, onCreated }: {
     if (!currentWriter) { setError("กรุณาเลือกนามปากกา"); return; }
 
     const title = String(new FormData(event.currentTarget).get("title") ?? "");
+    if (mode === "fanfic" && !hasFanficSource(title)) {
+      setError(fanficTitleHelp);
+      titleInput.current?.focus();
+      return;
+    }
     const draft = {
       id: crypto.randomUUID(), title, penNameId: currentWriter.id, penName: currentWriter.name,
       description: "", cover: "", category: "", secondaryCategories: [], tags: [], createdAt: new Date().toISOString(),
@@ -80,9 +87,9 @@ export default function WriterQuickCreate({ writers, onClose, onCreated }: {
           </div>
         </fieldset>}
         <div className="grid gap-ds-1">
-          <label htmlFor="quick-story-title" className="text-ds-body font-semibold">ชื่อเรื่อง <span className="text-ds-meta font-normal text-arn-muted">ไม่บังคับ</span></label>
-          <input id="quick-story-title" name="title" maxLength={150} placeholder="ตั้งชื่อเรื่อง" aria-describedby="quick-story-title-help" className="ds-input min-h-11 w-full px-ds-3 text-ds-body-sm" />
-          <p id="quick-story-title-help" className="text-ds-caption text-arn-muted">ตั้งชื่อภายหลังได้</p>
+          <label htmlFor="quick-story-title" className="text-ds-body font-semibold">ชื่อเรื่อง <span className="text-ds-meta font-normal text-arn-muted">{mode === "fanfic" ? "*" : "ไม่บังคับ"}</span></label>
+          <input ref={titleInput} id="quick-story-title" name="title" required={mode === "fanfic"} maxLength={150} placeholder="ตั้งชื่อเรื่อง" aria-describedby="quick-story-title-help" className="ds-input min-h-11 w-full px-ds-3 text-ds-body-sm" />
+          <p id="quick-story-title-help" className="text-ds-caption text-arn-muted">{mode === "fanfic" ? fanficTitleHelp : "ตั้งชื่อภายหลังได้"}</p>
         </div>
         <div className="flex min-w-0 items-center gap-ds-2">
           {writer && <Image src={writer.avatar} alt="" width={28} height={28} unoptimized={writer.avatar.startsWith("data:")} className="h-7 w-7 shrink-0 rounded-full object-cover" />}

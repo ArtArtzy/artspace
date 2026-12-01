@@ -9,5 +9,5 @@ export const metadata: Metadata = {
 };
 
 export default function WriterProjectsPage() {
-  return <div className="ds-page-shell min-h-screen"><TopMenu /><WriterProjects /><Footer /></div>;
+  return <div className="ds-page-shell min-h-screen"><TopMenu sticky /><WriterProjects /><Footer /></div>;
 }

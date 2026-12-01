@@ -8,7 +8,7 @@ export const bookshelfSamples: SampleStory[] = [
   { title: "The Clockwork Garden", mode: "novel", episode: 16 },
   { title: "Blood Moon", mode: "novel" },
   { title: "เส้นทางสีคราม", mode: "novel", episode: 12 },
-  { title: "Sky of Tomorrow", mode: "novel" },
+  { title: "Sky of Tomorrow", mode: "cartoon" },
   { title: "Not Just Friends (BTS)", mode: "fanfic", episode: 13 },
   { title: "การ์ตูนแฟนตาซี: มังกรเหนือเมฆา", mode: "cartoon", episode: 8 },
   { title: "The Starless Archive", mode: "novel", episode: 20 },

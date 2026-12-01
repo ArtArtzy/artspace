@@ -38,6 +38,34 @@
   padding: 28px 32px 48px;
   margin: auto;
 }
+.characterGrid {
+  --character-columns: 2;
+  grid-template-columns: repeat(var(--character-columns), minmax(0, 1fr));
+  max-width: 32rem;
+}
+.compactCharacterGrid { --character-columns: 3; }
+
+@media (min-width: 1280px) {
+  .characterGrid {
+    --character-columns: 4;
+    max-width: 35rem;
+  }
+}
+
+/* Include touch tablets whose viewport falls just outside the main tablet breakpoints. */
+@media (768px <= width < 1280px), (640px <= width < 1536px) and (pointer: coarse) {
+  .characterGrid {
+    --character-columns: 3;
+    max-width: 29rem;
+  }
+}
+@media (768px <= width < 1280px) and (orientation: landscape),
+  (640px <= width < 1536px) and (pointer: coarse) and (orientation: landscape) {
+  .characterGrid {
+    --character-columns: 4;
+    max-width: 40rem;
+  }
+}
 .cover {
   position: relative;
   aspect-ratio: 2 / 3;

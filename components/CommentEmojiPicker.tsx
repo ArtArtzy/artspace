@@ -49,8 +49,8 @@ export default function CommentEmojiPicker({ value = "", onChange, onInsert, inp
     selection.current = { start: cursor, end: cursor };
     requestAnimationFrame(() => { inputRef?.current?.focus(); inputRef?.current?.setSelectionRange(cursor, cursor); });
   };
-  return <div className={showLabel ? undefined : styles.emojiControl} ref={containerRef}>
-    <button ref={triggerRef} type="button" aria-label="เลือกอีโมจิ" aria-expanded={open} aria-controls={open ? pickerId : undefined} className={showLabel ? `ds-button-secondary min-h-11 gap-ds-2 px-ds-3 ${inline ? "" : "sm:min-h-9"}` : undefined} onClick={() => {
+  return <div className={showLabel || inline ? undefined : styles.emojiControl} ref={containerRef}>
+    <button ref={triggerRef} type="button" aria-label="เลือกอีโมจิ" title="เลือกอีโมจิ" aria-expanded={open} aria-controls={open ? pickerId : undefined} className={showLabel ? `ds-button-secondary min-h-11 gap-ds-2 px-ds-3 ${inline ? "" : "sm:min-h-9"}` : inline ? "ds-button-secondary size-11" : undefined} onClick={() => {
       if (!open) selection.current = { start: inputRef?.current?.selectionStart ?? value.length, end: inputRef?.current?.selectionEnd ?? value.length };
       setOpen(current => !current);
     }}><FontAwesomeIcon icon={faFaceSmile} aria-hidden="true" className={showLabel ? "h-4 w-4 text-arn-accent-soft" : undefined} />{showLabel && "อีโมจิ"}</button>

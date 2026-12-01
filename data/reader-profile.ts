@@ -1,5 +1,6 @@
 import { readerDisplayNameKey } from "@/data/reader-preferences";
 import { readManagedPreviewProjects, readWriterDrafts } from "@/data/writer-drafts";
+import { writerIdentities } from "@/data/writer-identities";
 
 export const defaultReaderIdentity = {
   id: "reader",
@@ -8,10 +9,7 @@ export const defaultReaderIdentity = {
   avatar: "/images/profile-arn.webp",
 };
 
-export const writerIdentities = [
-  { id: "rain", role: "ผู้เขียน", name: "เมฆาในสายฝน", avatar: "/images/writers/kuroi.webp", followers: 2846 },
-  { id: "ink", role: "ผู้เขียน", name: "ปลายหมึก", avatar: "/images/writers/felixs.webp", followers: 917 },
-];
+export { writerIdentities };
 
 export type PostingIdentity = typeof defaultReaderIdentity;
 type StoredPenName = { id: string; name: string; avatar?: string; previousNames?: string[]; previousIds?: string[]; deleted?: boolean };

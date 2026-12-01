@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { faBookmark, faCommentDots, faShareNodes, faShieldHalved } from "@fortawesome/free-solid-svg-icons";
+import { faBookmark, faCommentDots, faShareNodes, faShieldHalved, faUser } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   useCallback,
@@ -20,9 +20,11 @@ import BookshelfToggleButton from "@/components/BookshelfToggleButton";
 import BookCardInfo, { BookCompletedBadge } from "@/components/BookCardInfo";
 import StoryMetadata from "@/components/StoryMetadata";
 import StoryDiscussions from "@/components/StoryDiscussions";
-import type { CategoryBook } from "@/data/categoryBooks";
+import { RichTextContent } from "@/components/RichTextEditor";
 import { bookRatings, type BookRating } from "@/data/bookRatings";
 import type { NovelDetails } from "@/data/novelDetails";
+import type { ReaderBio } from "@/data/reader-preferences";
+import { hasWriterIntroduction } from "@/data/writer-synopsis";
 import { recordStoryOpen } from "@/data/readingHistory";
 import useWriterFollow from "@/components/useWriterFollow";
 import styles from "./NovelDetailPage.module.css";
@@ -166,7 +168,7 @@ function BookRow({
   books,
   mode,
 }: {
-  books: CategoryBook[];
+  books: NovelDetails["relatedBooks"];
   mode: NovelDetails["mode"];
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -207,14 +209,14 @@ function BookRow({
             <div className="relative aspect-[2/3] overflow-hidden rounded-ds-md border border-arn-border">
               <Image
                 src={book.image}
-                alt={`ปกเรื่อง ${book.title}`}
+                alt={`ปกเรื่อง ${book.displayTitle}`}
                 fill
                 sizes="(min-width: 1280px) 220px, (min-width: 768px) 24vw, 42vw"
                 className="object-cover transition duration-300 group-hover:scale-[1.03]"
               />
               <BookCompletedBadge book={book} />
             </div>
-            <BookCardInfo title={book.title} author={book.author} mode={mode} format={book.format} stats={book} />
+            <BookCardInfo title={book.displayTitle} author={book.author} mode={mode} format={book.format} stats={book} />
           </Link>
         ))}
       </div>
@@ -385,10 +387,15 @@ function StoryRatingBadge({ rating }: { rating: BookRating }) {
   );
 }
 
-export default function NovelDetailPage({ novel }: { novel: NovelDetails }) {
+export default function NovelDetailPage({ novel, projectId, writerIntroduction, writerPreview }: {
+  novel: NovelDetails;
+  projectId?: string;
+  writerIntroduction?: ReaderBio;
+  writerPreview?: { href: string; projectHref: string };
+}) {
   useEffect(() => {
-    recordStoryOpen({ title: novel.catalogTitle, openedTitle: novel.storageTitle, mode: novel.mode });
-  }, [novel.catalogTitle, novel.storageTitle, novel.mode]);
+    if (!writerPreview) recordStoryOpen({ title: novel.catalogTitle, openedTitle: novel.storageTitle, mode: novel.mode });
+  }, [novel.catalogTitle, novel.storageTitle, novel.mode, writerPreview]);
 
   const router = useRouter();
   const [showAll, setShowAll] = useState(false);
@@ -403,6 +410,11 @@ export default function NovelDetailPage({ novel }: { novel: NovelDetails }) {
   const closeEpisode = useCallback(() => setEpisode(null), []);
   const closeShare = useCallback(() => setShareOpen(false), []);
   const stateKey = `arnspace-novel:${novel.storageTitle}`;
+  const { characters } = novel;
+  const compactCharacters = characters.length > 2;
+  const characterImageSizes = `(768px <= width < 1280px) 150px, (640px <= width < 1536px) and (pointer: coarse) 150px, (min-width: 1280px) 128px, ${compactCharacters ? "30vw" : "45vw"}`;
+  const catalogIntroduction = writerIntroduction ? undefined : novel.introduction;
+  const introductionDocument = writerIntroduction && hasWriterIntroduction(writerIntroduction) ? writerIntroduction : undefined;
 
   useEffect(() => {
     setLiked(readStored<boolean>(`${stateKey}:liked`, false) === true);
@@ -440,11 +452,15 @@ export default function NovelDetailPage({ novel }: { novel: NovelDetails }) {
   const visibleEpisodes = showAll ? sortedEpisodes : sortedEpisodes.slice(0, 7);
   const continueEpisode = novel.episodes.find(
     (item) => item.number === novel.continueEpisode,
-  )!;
+  );
   const isChat = novel.format === "chat";
   const openEpisode = (item: NovelDetails["episodes"][number]) => {
     if (item.locked) {
       setEpisode(item);
+      return;
+    }
+    if (writerPreview) {
+      router.push(`${writerPreview.href}&episode=${item.number}`);
       return;
     }
     const params = new URLSearchParams({
@@ -452,6 +468,7 @@ export default function NovelDetailPage({ novel }: { novel: NovelDetails }) {
       episode: String(item.number),
       mode: novel.mode,
     });
+    if (projectId) params.set("project", projectId);
     router.push(`/read/episode?${params.toString()}`);
   };
   const statusLabel = novel.status === "ongoing" ? "กำลังเขียน" : "จบแล้ว";
@@ -473,10 +490,10 @@ export default function NovelDetailPage({ novel }: { novel: NovelDetails }) {
   return (
     <div className={`ds-page-shell min-h-screen ${styles.page}`}>
       <CompactPageHeader
-        backHref={contentPath}
-        backLabel="กลับไปหน้าก่อนหน้า"
-        browserBack
-        brandHref="/"
+        backHref={writerPreview?.projectHref ?? contentPath}
+        backLabel={writerPreview ? "กลับหน้าจัดการเรื่อง" : "กลับไปหน้าก่อนหน้า"}
+        browserBack={!writerPreview}
+        brandHref={writerPreview ? "/write/projects" : "/"}
         context="รายละเอียดเรื่อง"
         title={novel.title}
         sticky
@@ -494,7 +511,9 @@ export default function NovelDetailPage({ novel }: { novel: NovelDetails }) {
       </div>
       <UnbuiltPageGuard>
         <main className={styles.body}>
-          <nav
+          {writerPreview ? <p className="mb-ds-4 rounded-ds-md border border-arn-border bg-arn-surface px-ds-3 py-ds-2 text-ds-body-sm text-arn-muted">
+            ตัวอย่างสำหรับนักเขียน · อาจมีตอนที่ยังไม่เผยแพร่
+          </p> : <nav
             aria-label="เส้นทางนำทาง"
             className="mb-8 flex flex-wrap items-center gap-3 text-ds-meta text-arn-muted"
           >
@@ -509,7 +528,7 @@ export default function NovelDetailPage({ novel }: { novel: NovelDetails }) {
             <span aria-current="page" className="text-arn-text">
               {novel.title}
             </span>
-          </nav>
+          </nav>}
           <div className="min-w-0 space-y-5">
             <section className="grid grid-cols-1 gap-ds-5 pb-ds-5 md:grid-cols-[240px_minmax(0,1fr)] md:gap-ds-6 xl:grid-cols-[280px_minmax(0,1fr)] xl:gap-ds-8 xl:px-ds-2" aria-labelledby="novel-title">
               <div className={`${styles.cover} mx-auto w-[200px] max-w-full md:mx-0 md:w-full`}>
@@ -541,7 +560,7 @@ export default function NovelDetailPage({ novel }: { novel: NovelDetails }) {
                     โดย <span className="min-w-0 break-words font-medium text-arn-text">{novel.author}</span>
                     <Icon name="verified" className="!h-4 !w-4 text-arn-accent" />
                   </Link>
-                  <button
+                  {!writerPreview && <button
                     type="button"
                     aria-pressed={followed}
                     className={`ds-button-secondary min-h-11 gap-ds-1 px-ds-3 ${followed ? "border-arn-accent text-arn-accent-soft" : ""}`}
@@ -549,7 +568,7 @@ export default function NovelDetailPage({ novel }: { novel: NovelDetails }) {
                   >
                     {followed && <Icon name="check" className="!h-4 !w-4" />}
                     {followed ? "กำลังติดตาม" : "ติดตาม"}
-                  </button>
+                  </button>}
                 </div>
                 <div className="mt-4 flex flex-wrap gap-2">
                   <span className="ds-chip px-ds-3 text-ds-meta font-medium text-arn-accent-soft">
@@ -571,15 +590,15 @@ export default function NovelDetailPage({ novel }: { novel: NovelDetails }) {
                   <StoryMetadata episodes={String(novel.episodes.length)} views={novel.views} likes={novel.likes} />
                 </div>
                 <div className="mt-ds-5 flex w-full flex-wrap items-center gap-ds-2">
-                  <button
+                  {continueEpisode && <button
                     type="button"
                     className="ds-button-primary min-h-11 w-full gap-ds-2 px-ds-5 shadow-ds-glow sm:w-auto"
                     onClick={() => openEpisode(continueEpisode)}
                   >
                     <Icon name="book" />
-                    {isChat ? "เริ่มอ่านแชท" : `อ่านต่อ ตอนที่ ${novel.continueEpisode}`}
-                  </button>
-                  <div className="flex flex-wrap gap-ds-2" role="group" aria-label="การจัดการเรื่อง">
+                    {writerPreview ? "เริ่มอ่านตัวอย่าง" : isChat ? "เริ่มอ่านแชท" : `อ่านต่อ ตอนที่ ${novel.continueEpisode}`}
+                  </button>}
+                  {!writerPreview && <div className="flex flex-wrap gap-ds-2" role="group" aria-label="การจัดการเรื่อง">
                     <BookshelfToggleButton
                       title={novel.catalogTitle}
                       mode={novel.mode}
@@ -610,25 +629,26 @@ export default function NovelDetailPage({ novel }: { novel: NovelDetails }) {
                     >
                       <FontAwesomeIcon icon={faShareNodes} className="h-4 w-4" aria-hidden="true" />
                     </button>
-                  </div>
+                  </div>}
                 </div>
               </div>
             </section>
 
             <section className={`ds-card ${styles.card} p-6`}>
-              <h2 className="mb-4 flex items-center gap-3 text-ds-h3">
-                <Icon
-                  name="sparkle"
-                  className="text-[var(--arn-status-warning)]"
-                />
-                เรื่องย่อ
-              </h2>
-              <p className="whitespace-pre-wrap break-words text-ds-body leading-7 text-arn-muted">{novel.synopsis}</p>
-              <p className="mt-ds-3 text-ds-body leading-7 text-arn-muted">
+              {novel.synopsis.trim() && (
+                <>
+                  <h2 className="mb-4 flex items-center gap-3 text-ds-h3">
+                    <Icon name="sparkle" className="text-[var(--arn-status-warning)]" />
+                    {writerIntroduction ? "คำโปรย" : "เรื่องย่อ"}
+                  </h2>
+                  <p className="whitespace-pre-wrap break-words text-ds-body leading-7 text-arn-muted">{novel.synopsis}</p>
+                </>
+              )}
+              {!writerIntroduction && <p className="mt-ds-3 text-ds-body leading-7 text-arn-muted">
                 บางการเดินทางไม่ได้เปลี่ยนเพียงปลายทาง
                 แต่เปลี่ยนคนที่ออกเดินทางด้วย เรื่องราวของคำสัญญา การสูญเสีย
                 และความหวังที่ยังเปล่งแสงแม้ในคืนที่มืดที่สุด
-              </p>
+              </p>}
               <div className="mt-4 flex flex-wrap gap-2">
                 {novel.tags.map((tag) => (
                   <Link
@@ -645,43 +665,45 @@ export default function NovelDetailPage({ novel }: { novel: NovelDetails }) {
               </p>
             </section>
 
-            <section className={`ds-card ${styles.card} p-ds-4 md:p-ds-6`} aria-labelledby="novel-characters">
+            {characters.length > 0 && <section className={`ds-card ${styles.card} p-ds-4 md:p-ds-6`} aria-labelledby="novel-characters">
               <h2 id="novel-characters" className="mb-ds-4 text-ds-h3">แนะนำตัวละคร</h2>
-              {novel.introduction ? (
-                <ul className="grid max-w-lg grid-cols-2 gap-ds-3 md:gap-ds-4">
-                  {novel.introduction.characters.map((character) => (
-                    <li key={character.name} className="overflow-hidden rounded-ds-md border border-arn-border bg-arn-surface">
-                      <div className="relative aspect-square">
-                        <Image src={character.image} alt={`ภาพตัวละคร ${character.name}`} fill sizes="(min-width: 768px) 248px, 45vw" className="object-cover" />
-                      </div>
-                      <p className="break-words px-ds-3 py-ds-2 text-ds-body font-medium">{character.name}</p>
-                    </li>
-                  ))}
-                </ul>
-              ) : <p className="text-ds-body-sm text-arn-muted">ยังไม่มีข้อมูลแนะนำตัวละคร</p>}
-            </section>
+              <ul role="list" className={`grid gap-ds-3 md:gap-ds-4 ${styles.characterGrid} ${compactCharacters ? styles.compactCharacterGrid : ""}`}>
+                {characters.map((character) => (
+                  <li key={character.id ?? character.name} className="overflow-hidden rounded-ds-md border border-arn-border bg-arn-surface">
+                    <div className="relative grid aspect-square place-items-center bg-arn-raised">
+                      {character.image ? <Image src={character.image} alt={`ภาพตัวละคร ${character.name}`} fill
+                        unoptimized={character.image.startsWith("data:")} sizes={characterImageSizes} className="object-cover" /> : (
+                        <FontAwesomeIcon icon={faUser} className="h-8 w-8 text-arn-muted" aria-hidden="true" />
+                      )}
+                    </div>
+                    <p className="break-words px-ds-3 py-ds-2 text-ds-body font-medium">{character.name}</p>
+                  </li>
+                ))}
+              </ul>
+            </section>}
 
-            <section className={`ds-card ${styles.card} p-ds-4 md:p-ds-6`} aria-labelledby="novel-introduction">
+            {(introductionDocument || catalogIntroduction) && <section className={`ds-card ${styles.card} p-ds-4 md:p-ds-6`} aria-labelledby="novel-introduction">
               <h2 id="novel-introduction" className="mb-ds-4 text-ds-h3">แนะนำเรื่อง</h2>
-              {novel.introduction ? (
+              {introductionDocument && <div className="max-w-[76ch]"><RichTextContent value={introductionDocument} synopsis /></div>}
+              {catalogIntroduction && (
                 <div className="max-w-prose space-y-ds-4 break-words text-ds-body leading-7 text-arn-muted">
-                  <p><strong className={`font-semibold ${introductionAccent[novel.mode]}`}>{novel.introduction.hook}</strong></p>
-                  {novel.introduction.contentWarning && (
+                  <p><strong className={`font-semibold ${introductionAccent[novel.mode]}`}>{catalogIntroduction.hook}</strong></p>
+                  {catalogIntroduction.contentWarning && (
                     <div className="rounded-ds-md border border-arn-border bg-arn-surface-soft p-ds-3">
                       <h3 className="font-semibold text-[var(--arn-status-warning)]">คำเตือนเนื้อหา</h3>
-                      <p>{novel.introduction.contentWarning}</p>
+                      <p>{catalogIntroduction.contentWarning}</p>
                     </div>
                   )}
-                  {novel.introduction.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+                  {catalogIntroduction.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
                   <div className="border-t border-arn-border pt-ds-4">
                     <h3 className="font-semibold text-arn-text">คำแนะนำก่อนอ่าน</h3>
-                    <p>{novel.introduction.readingNote}</p>
+                    <p>{catalogIntroduction.readingNote}</p>
                   </div>
                 </div>
-              ) : <p className="text-ds-body-sm text-arn-muted">ยังไม่มีบทแนะนำเรื่อง</p>}
-            </section>
+              )}
+            </section>}
 
-            {!isChat && <section
+            {!isChat && continueEpisode && <section
               className={`ds-card ${styles.card} flex flex-wrap items-center gap-5 p-5`}
             >
               <Image
@@ -804,9 +826,9 @@ export default function NovelDetailPage({ novel }: { novel: NovelDetails }) {
               )}
             </section>
 
-            <StoryDiscussions novel={novel} />
+            {!writerPreview && <StoryDiscussions novel={novel} />}
 
-            {novel.relatedBooks.length > 0 && (
+            {!writerPreview && novel.relatedBooks.length > 0 && (
               <section className={`ds-card ${styles.card} p-ds-4 md:p-ds-6`} aria-labelledby="novel-recommendations">
                 <h2 id="novel-recommendations" className="mb-ds-4 flex items-center gap-ds-2 text-ds-h3">
                   <Icon name="sparkle" className="text-[var(--arn-status-warning)]" />

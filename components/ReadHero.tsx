@@ -13,14 +13,6 @@ type ReadHeroStory = {
 
 const novelSlides: ReadHeroStory[] = [
   {
-    title: "Sky of Tomorrow",
-    hrefTitle: "Sky of Tomorrow",
-    author: "AkiStudio",
-    id: "sky-of-tomorrow",
-    description: "ออกเดินทางข้ามหมู่เกาะลอยฟ้า สู่โลกที่ความหวังอยู่เหนือทะเลเมฆ",
-    alt: "ภาพโปรโมตนิยาย Sky of Tomorrow ในโลกแฟนตาซีเหนือหมู่เกาะลอยฟ้า",
-  },
-  {
     title: "Lemon Days",
     hrefTitle: "Lemon Days",
     author: "sorani",

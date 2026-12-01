@@ -1,7 +1,7 @@
 import type { ReadModeId } from "@/components/ReadSubMenu";
 import { getWriterProfile, writerSlug } from "@/components/writerData";
 import type { CategoryBook } from "@/data/categoryBooks";
-import { getCatalogBooksByMode, getCatalogBookTitle } from "@/data/novelDetails";
+import { getCatalogBooksByMode, getCatalogDisplayTitle } from "@/data/novelDetails";
 import { isAgeRestrictedGenre } from "@/data/reader-preferences";
 import { metricValue } from "@/data/storyMetrics";
 import { getCatalogBookKey } from "@/data/storyCovers";
@@ -26,7 +26,7 @@ for (const mode of modes) {
     if (isAgeRestrictedGenre(book.category)) continue;
     const works = worksByPen.get(penSlug) ?? new Map<string, WriterPortfolioWork>();
     const key = getCatalogBookKey(book);
-    if (!works.has(key)) works.set(key, { book, title: getCatalogBookTitle(book), mode, penSlug });
+    if (!works.has(key)) works.set(key, { book, title: getCatalogDisplayTitle(book, mode), mode, penSlug });
     worksByPen.set(penSlug, works);
   }
 }

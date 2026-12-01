@@ -7,7 +7,9 @@ import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import { faFolderOpen, faChartSimple, faCalendarDays, faPen, faBookOpen, faFileLines, faPlus, faCircleCheck, faPause, faChevronRight, faFloppyDisk, faImage, faTriangleExclamation } from "@fortawesome/free-solid-svg-icons";
 import BookTitleIcons, { getBookTitleIconLabel } from "@/components/BookTitleIcons";
 import { findDraftWriter, getWriterIdentities, subscribePostingIdentity, writerIdentities, type WriterIdentity } from "@/data/reader-profile";
-import { assignWriterDraftPenName, readManagedPreviewProjects, readWriterDrafts, subscribeWriterDrafts, untitledWriterDraft, type WriterDraft } from "@/data/writer-drafts";
+import { assignWriterDraftPenName, countWrittenWriterChapters, readManagedPreviewProjects, readWriterDrafts, subscribeWriterDrafts, untitledWriterDraft, type WriterDraft } from "@/data/writer-drafts";
+import { countPublishedChapters } from "@/data/writer-chapter-publications";
+import { hasFanficSource } from "@/data/writer-fanfic-title";
 import { previewWriterProjects, previewWriterStoryDetails, writerProjectHref, writerProjectStatusLabels, type WriterProject, type WriterProjectStatus } from "@/data/writer-projects";
 import WriterStudioNav from "./WriterStudioNav";
 import WriterQuickCreate from "./WriterQuickCreate";
@@ -25,7 +27,7 @@ const statuses: { id: "all" | WriterProjectStatus; label: string; icon: IconDefi
 const filterStatuses = statuses.filter(({ id }) => id !== "published");
 const currentDrafts: Record<string, { chapter: number; updated: string }> = {
   moon: { chapter: 20, updated: "2 ชั่วโมงที่แล้ว" }, summer: { chapter: 14, updated: "3 วันที่แล้ว" },
-  rain: { chapter: 7, updated: "1 วันที่แล้ว" }, lemon: { chapter: 5, updated: "1 สัปดาห์ที่แล้ว" },
+  lemon: { chapter: 5, updated: "1 สัปดาห์ที่แล้ว" },
 };
 function Icon({ icon }: { icon: IconDefinition }) { return <FontAwesomeIcon icon={icon} aria-hidden="true" className={styles.icon} />; }
 type StudioProject = WriterProject & Partial<Pick<WriterDraft, "penName" | "coverIsAi" | "mode" | "format">> & { draftDetails?: Pick<WriterDraft, "category" | "bookRating"> };
@@ -46,22 +48,25 @@ export default function WriterProjects() {
     const syncDrafts = () => {
       try {
         setSampleProjects(readManagedPreviewProjects());
-        setLocalProjects(readWriterDrafts().map((draft) => ({
-          id: draft.id,
-          title: draft.title,
-          penNameId: draft.penNameId,
-          penName: typeof draft.penName === "string" ? draft.penName.trim() : undefined,
-          description: draft.description,
-          cover: draft.cover,
-          coverIsAi: draft.coverIsAi,
-          mode: draft.mode,
-          format: draft.format,
-          status: Object.keys(draft.chapterDrafts ?? {}).length ? "writing" : "draft",
-          draftDetails: { category: draft.category, bookRating: draft.bookRating },
-          tags: [...new Set([draft.category, ...draft.secondaryCategories, draft.mode === "cartoon" ? "การ์ตูน" : draft.mode === "fanfic" ? "แฟนฟิค" : draft.format === "chat" ? "นิยายแชท" : "นิยาย", ...draft.tags])],
-          chapters: Object.keys(draft.chapterDrafts ?? {}).length,
-          published: 0,
-        })));
+        setLocalProjects(readWriterDrafts().map((draft) => {
+          const chapters = countWrittenWriterChapters(draft, 0);
+          return {
+            id: draft.id,
+            title: draft.title,
+            penNameId: draft.penNameId,
+            penName: typeof draft.penName === "string" ? draft.penName.trim() : undefined,
+            description: draft.description,
+            cover: draft.cover,
+            coverIsAi: draft.coverIsAi,
+            mode: draft.mode,
+            format: draft.format,
+            status: chapters ? "writing" : "draft",
+            draftDetails: { category: draft.category, bookRating: draft.bookRating },
+            tags: [...new Set([draft.category, ...draft.secondaryCategories, draft.mode === "cartoon" ? "การ์ตูน" : draft.mode === "fanfic" ? "แฟนฟิค" : draft.format === "chat" ? "นิยายแชท" : "นิยาย", ...draft.tags])],
+            chapters,
+            published: countPublishedChapters(0, draft.chapterPublications, Date.now()),
+          };
+        }));
       } catch { /* Existing preview stories remain available if storage is unavailable. */ }
     };
     syncDrafts();
@@ -127,6 +132,7 @@ export default function WriterProjects() {
           const missingCoverDisclosure = Boolean(p.cover) && p.coverIsAi === undefined;
           const missingFields = p.draftDetails ? [
             (!p.title.trim() || p.title === untitledWriterDraft) && "ชื่อเรื่อง",
+            p.mode === "fanfic" && !hasFanficSource(p.title) && "ต้นแบบแฟนฟิค",
             !penName && "นามปากกา",
             !p.cover && "ภาพปก",
             missingCoverDisclosure && "ระบุว่าปกสร้างด้วย AI หรือไม่",

@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { faCommentDots, faEye, faPen, faXmark } from "@fortawesome/free-solid-svg-icons";
+import { useEffect, useId, useRef, useState } from "react";
+import { faCommentDots, faEye } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import CompactPageHeader from "@/components/CompactPageHeader";
 import { HeartButton } from "@/components/CommunityHeartButton";
@@ -12,11 +12,9 @@ import Footer from "@/components/Footer";
 import { readCommunityImage } from "@/data/communityAttachments";
 import type { NovelDetails } from "@/data/novelDetails";
 import { getSampleStoryDiscussions, readStoryDiscussions, recordStoryDiscussionView, sampleStoryDiscussionReplies, saveStoryDiscussion, saveStoryDiscussionReply, storyDiscussionHeartKey, subscribeStoryDiscussions, type StoryDiscussion, type StoryDiscussionReply } from "@/data/storyDiscussions";
-import usePostingIdentity from "./usePostingIdentity";
 
 const pageSize = 5;
 const button = "min-h-11 gap-ds-2 px-ds-3 text-ds-body-sm";
-const field = "ds-input w-full min-w-0 px-ds-3 py-ds-2 text-ds-body";
 const dateFormat = new Intl.DateTimeFormat("th-TH", { dateStyle: "medium", timeZone: "Asia/Bangkok" });
 const formatCount = new Intl.NumberFormat("th-TH");
 const emptyDiscussions: ReturnType<typeof readStoryDiscussions> = { posts: [], replies: [], views: new Map() };
@@ -42,22 +40,18 @@ function useLocalStoryDiscussions(novel: NovelDetails) {
 type DiscussionProps = {
   novel: NovelDetails;
   episode?: number;
-  storyHref?: string;
 };
 
 function storyEpisodeDiscussionHref(novel: NovelDetails, episode: number) {
   return `/read/episode?${new URLSearchParams({ title: novel.storageTitle, mode: novel.mode, episode: String(episode) })}#episode-discussions`;
 }
 
-export default function StoryDiscussions({ novel, episode, storyHref }: DiscussionProps) {
+export default function StoryDiscussions({ novel, episode }: DiscussionProps) {
   const headingId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   const [page, setPage] = useState(1);
-  const [composer, setComposer] = useState(false);
-  const [notice, setNotice] = useState("");
   const localDiscussions = useLocalStoryDiscussions(novel) ?? emptyDiscussions;
   const isStoryLevel = episode === undefined;
-  const itemLabel = isStoryLevel ? "ความคิดเห็น" : "กระทู้";
   const chapters = new Map(novel.episodes.filter(({ locked }) => !locked).map(({ number, title }) => [number, title]));
 
   const posts = [...localDiscussions.posts, ...getSampleStoryDiscussions(novel)]
@@ -82,39 +76,26 @@ export default function StoryDiscussions({ novel, episode, storyHref }: Discussi
 
   return (
     <section id={episode === undefined ? "story-discussions" : "episode-discussions"} aria-labelledby={headingId} className="ds-card scroll-mt-28 p-ds-4 text-arn-text md:p-ds-6">
-      <div className="flex flex-wrap items-start justify-between gap-ds-3">
-        <div>
-          <h2 ref={heading} id={headingId} tabIndex={-1} className="ds-focus flex scroll-mt-28 items-center gap-ds-2 text-ds-h3">
-            <FontAwesomeIcon icon={faCommentDots} aria-hidden="true" className="h-4 w-4 text-arn-accent" />
-            {isStoryLevel ? "ความคิดเห็นเรื่องนี้" : `กระทู้ตอนที่ ${episode}`}
-          </h2>
-          <p className="mt-ds-1 text-ds-body-sm text-arn-muted">
-            {isStoryLevel ? "รวมความคิดเห็นเกี่ยวกับเรื่องนี้และจากทุกตอน" : "พูดคุยเกี่ยวกับตอนนี้"} · {posts.length} {itemLabel}
-          </p>
-        </div>
-        {!isStoryLevel && (
-          <button type="button" aria-haspopup="dialog" className={`ds-button-primary ${button}`} onClick={() => { setNotice(""); setComposer(true); }}>
-            <FontAwesomeIcon icon={faPen} aria-hidden="true" className="h-3.5 w-3.5" />
-            ตั้งกระทู้ตอนนี้
-          </button>
-        )}
+      <h2 ref={heading} id={headingId} tabIndex={-1} className="ds-focus flex scroll-mt-28 items-center gap-ds-2 text-ds-h3">
+        <FontAwesomeIcon icon={faCommentDots} aria-hidden="true" className="h-4 w-4 text-arn-accent" />
+        {isStoryLevel ? "ความคิดเห็นเรื่องนี้" : `ความคิดเห็นตอนที่ ${episode}`}
+      </h2>
+      <p className="mt-ds-1 text-ds-body-sm text-arn-muted">
+        {isStoryLevel && "รวมความคิดเห็นเกี่ยวกับเรื่องนี้และจากทุกตอน · "}{formatCount.format(posts.length)} ความคิดเห็น
+      </p>
+      <div className="mt-ds-4">
+        <CommunityReplyForm formId={isStoryLevel ? "story-comment" : "episode-comment"} compact={!isStoryLevel} storyAction="comment" onSave={async ({ body, image, identity }) => {
+          saveStoryDiscussion(novel, {
+            episode: episode ?? null,
+            body,
+            author: identity.name,
+            avatar: identity.avatar,
+            authorRole: identity.role,
+            image: image ? await readCommunityImage(image) : undefined,
+          });
+          setPage(1);
+        }} />
       </div>
-      {isStoryLevel && (
-        <div className="mt-ds-4">
-          <CommunityReplyForm formId="story-comment" storyAction="comment" onSave={async ({ body, image, identity }) => {
-            saveStoryDiscussion(novel, {
-              episode: null,
-              body,
-              author: identity.name,
-              avatar: identity.avatar,
-              authorRole: identity.role,
-              image: image ? await readCommunityImage(image) : undefined,
-            });
-            setPage(1);
-          }} />
-        </div>
-      )}
-      <p role="status" className={notice ? "mt-ds-3 text-ds-body-sm text-arn-accent-soft" : "sr-only"}>{notice}</p>
       {visiblePosts.length ? (
         <CommunityCommentList>
           {visiblePosts.map((post) => (
@@ -125,24 +106,15 @@ export default function StoryDiscussions({ novel, episode, storyHref }: Discussi
         </CommunityCommentList>
       ) : (
         <p className="mt-ds-4 rounded-ds-md border border-dashed border-arn-border-strong p-ds-4 text-ds-body text-arn-muted">
-          {isStoryLevel ? "ยังไม่มีความคิดเห็นเรื่องนี้" : "ยังไม่มีกระทู้ในตอนนี้"}
+          {isStoryLevel ? "ยังไม่มีความคิดเห็นเรื่องนี้" : "ยังไม่มีความคิดเห็นในตอนนี้"}
         </p>
       )}
       {totalPages > 1 && (
-        <nav aria-label={`หน้า${itemLabel}`} className="mt-ds-4 flex flex-wrap items-center justify-center gap-ds-2">
+        <nav aria-label="หน้ารายการความคิดเห็น" className="mt-ds-4 flex flex-wrap items-center justify-center gap-ds-2">
           <button type="button" className={`ds-button-secondary disabled:pointer-events-none disabled:opacity-40 ${button}`} disabled={currentPage === 1} onClick={() => changePage(currentPage - 1)}>ก่อนหน้า</button>
           <span aria-live="polite" className="px-ds-1 text-ds-meta text-arn-muted">หน้า {currentPage} / {totalPages}</span>
           <button type="button" className={`ds-button-secondary disabled:pointer-events-none disabled:opacity-40 ${button}`} disabled={currentPage === totalPages} onClick={() => changePage(currentPage + 1)}>ถัดไป</button>
         </nav>
-      )}
-      {storyHref && (
-        <Link href={`${storyHref}#story-discussions`} className={`ds-button-secondary mt-ds-4 ${button}`}>ดูความคิดเห็นทั้งหมดของเรื่อง</Link>
-      )}
-      {!isStoryLevel && composer && (
-        <EpisodeDiscussionComposer novel={novel} episode={episode} onClose={() => setComposer(false)} onSaved={() => {
-          setPage(1);
-          setNotice("ตั้งกระทู้เรียบร้อยแล้ว");
-        }} />
       )}
     </section>
   );
@@ -200,10 +172,9 @@ function DiscussionPost({ post, replies, localViews, episode, novel, chapterTitl
 }
 
 export function StoryDiscussionDetail({ novel, postId, backHref, fromEpisode }: { novel: NovelDetails; postId: string; backHref: string; fromEpisode: boolean }) {
-  const itemLabel = fromEpisode ? "กระทู้" : "ความคิดเห็น";
-  const backLabel = `กลับไปรายการ${itemLabel}`;
   const localDiscussions = useLocalStoryDiscussions(novel);
   const post = (localDiscussions?.posts.find((item) => item.id === postId) ?? getSampleStoryDiscussions(novel).find((item) => item.id === postId));
+  const backLabel = fromEpisode ? "กลับไปที่ความคิดเห็นของตอน" : "กลับไปรายการความคิดเห็น";
   const canReadPost = post && (post.episode === null || novel.episodes.some((item) => item.number === post.episode && !item.locked));
   const viewRecorded = useRef(false);
   useEffect(() => {
@@ -216,7 +187,7 @@ export function StoryDiscussionDetail({ novel, postId, backHref, fromEpisode }: 
 
   return (
     <div className="ds-page-shell min-h-screen">
-      <CompactPageHeader backHref={backHref} backLabel={backLabel} brandHref="/" context={fromEpisode ? "กระทู้เรื่องนี้" : "ความคิดเห็นเรื่องนี้"} title={novel.title} sticky />
+      <CompactPageHeader backHref={backHref} backLabel={backLabel} brandHref="/" context={fromEpisode ? "ความคิดเห็นของตอน" : "ความคิดเห็นเรื่องนี้"} title={novel.title} sticky />
       <main className="mx-auto max-w-4xl px-ds-4 py-ds-8 md:px-ds-6">
         <article className="ds-card min-w-0 p-ds-4 text-arn-text md:p-ds-6">
           <Link href={backHref} className="ds-focus inline-flex min-h-11 items-center gap-ds-2 text-ds-body-sm text-arn-accent-soft hover:underline">
@@ -242,11 +213,11 @@ export function StoryDiscussionDetail({ novel, postId, backHref, fromEpisode }: 
                 <h2 id="story-replies-title" className="text-ds-h3">คำตอบ ({replies.length})</h2>
                 <StoryReplyTree novel={novel} postId={postId} replies={replies} />
                 <div className="mt-ds-4">
-                  <StoryReplyForm novel={novel} postId={postId} fromEpisode={fromEpisode} />
+                  <StoryReplyForm novel={novel} postId={postId} />
                 </div>
               </section>
             </>
-          ) : <p role="status" className="mt-ds-4 text-ds-body text-arn-muted">{localDiscussions ? `ไม่พบ${itemLabel}นี้` : `กำลังโหลด${itemLabel}`}</p>}
+          ) : <p role="status" className="mt-ds-4 text-ds-body text-arn-muted">{localDiscussions ? "ไม่พบความคิดเห็นนี้" : "กำลังโหลดความคิดเห็น"}</p>}
         </article>
       </main>
       <Footer responsive />
@@ -265,7 +236,7 @@ function DiscussionMetrics({ novel, post, replyCount, localViews }: { novel: Nov
         <FontAwesomeIcon icon={faCommentDots} aria-hidden="true" className="h-4 w-4" />
         {formatCount.format(replyCount)} คำตอบ
       </span>
-      <HeartButton storageKey={storyDiscussionHeartKey(novel, "post", post.id)} label={post.episode === null ? "ถูกใจความคิดเห็น" : "ถูกใจกระทู้ตอน"} count={post.likes} />
+      <HeartButton storageKey={storyDiscussionHeartKey(novel, "post", post.id)} label="ถูกใจความคิดเห็น" count={post.likes} />
     </>
   );
 }
@@ -283,12 +254,12 @@ function storyDiscussionContext(novel: NovelDetails) {
   return JSON.stringify(["story", novel.mode, novel.authorSlug, novel.catalogTitle]);
 }
 
-function StoryReplyForm({ novel, postId, comment, fromEpisode }: { novel: NovelDetails; postId: string; comment?: { id: string; author: string }; fromEpisode?: boolean }) {
+function StoryReplyForm({ novel, postId, comment }: { novel: NovelDetails; postId: string; comment?: { id: string; author: string } }) {
   return (
     <CommunityReplyForm
       comment={comment}
       formId={comment ? `story-reply-${comment.id}` : "story-reply"}
-      storyAction={fromEpisode ? undefined : "reply"}
+      storyAction="reply"
       onSave={async ({ body, image, identity }) => {
         saveStoryDiscussionReply(novel, {
           postId,
@@ -343,70 +314,5 @@ function StoryReplyList({ novel, postId, groups, parentId, parentAuthor, depth }
         </li>
       ))}
     </CommunityCommentList>
-  );
-}
-
-function EpisodeDiscussionComposer({ novel, episode, onClose, onSaved }: { novel: NovelDetails; episode: number; onClose: () => void; onSaved: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const titleInput = useRef<HTMLInputElement>(null);
-  const titleId = useId();
-  const bodyId = useId();
-  const headingId = useId();
-  const [error, setError] = useState("");
-  const { identity } = usePostingIdentity();
-
-  useEffect(() => {
-    if (dialog.current && !dialog.current.open) {
-      dialog.current.showModal();
-      titleInput.current?.focus();
-    }
-  }, []);
-
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const title = String(form.get("title") ?? "").trim();
-    const body = String(form.get("body") ?? "").trim();
-    if (!title || !body) {
-      setError("กรุณากรอกหัวข้อและเนื้อหากระทู้");
-      return;
-    }
-    try {
-      saveStoryDiscussion(novel, { title, body, episode, author: identity.name, avatar: identity.avatar });
-    } catch {
-      setError("บันทึกกระทู้ไม่สำเร็จ กรุณาลองอีกครั้ง");
-      return;
-    }
-    onSaved();
-    dialog.current?.close();
-  }
-
-  return (
-    <dialog ref={dialog} aria-labelledby={headingId} onClose={onClose} className="ds-card fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-xl overflow-y-auto overscroll-contain p-ds-4 text-arn-text backdrop:bg-black/65 md:p-ds-6">
-      <div className="mb-ds-3 flex items-start justify-between gap-ds-2">
-        <div className="min-w-0">
-          <h2 id={headingId} className="text-ds-h2">ตั้งกระทู้ตอนที่ {episode}</h2>
-          <p className="mt-ds-1 break-words text-ds-body-sm text-arn-muted">โพสต์ในชื่อ {identity.name}</p>
-        </div>
-        <button type="button" aria-label="ปิด" className="ds-button-secondary h-11 w-11 shrink-0" onClick={() => dialog.current?.close()}>
-          <FontAwesomeIcon icon={faXmark} aria-hidden="true" className="h-4 w-4" />
-        </button>
-      </div>
-      <form onSubmit={submit} className="grid gap-ds-3">
-        <div className="grid gap-ds-1">
-          <label htmlFor={titleId} className="text-ds-body-sm">หัวข้อกระทู้</label>
-          <input ref={titleInput} id={titleId} name="title" required maxLength={140} className={`min-h-11 ${field}`} />
-        </div>
-        <div className="grid gap-ds-1">
-          <label htmlFor={bodyId} className="text-ds-body-sm">เนื้อหากระทู้</label>
-          <textarea id={bodyId} name="body" required maxLength={4000} rows={6} className={field} />
-        </div>
-        {error && <p role="alert" className="text-ds-body-sm text-[var(--arn-status-danger)]">{error}</p>}
-        <div className="flex flex-wrap justify-end gap-ds-2">
-          <button type="button" className={`ds-button-secondary ${button}`} onClick={() => dialog.current?.close()}>ยกเลิก</button>
-          <button type="submit" className={`ds-button-primary ${button}`}>โพสต์กระทู้</button>
-        </div>
-      </form>
-    </dialog>
   );
 }

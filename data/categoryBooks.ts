@@ -1,12 +1,17 @@
 import type { StoryStatus } from "@/data/storyStatus";
 import type { BookRating } from "@/data/bookRatings";
+import type { ReadModeId } from "@/components/ReadSubMenu";
 import { chatSampleBooks, getStoryChatSample } from "@/data/storyChatSamples";
 import { withCatalogPenName } from "@/data/writerAccounts";
 import { getCatalogBookMode, withStoryCover } from "@/data/storyCovers";
 import { newCategoryNovels } from "@/data/newCategoryNovels";
+import { lemonDemo, lemonPublishedChapters } from "@/data/lemon-demo";
 
 export type CategoryBook = {
   title: string;
+  mode?: ReadModeId;
+  projectId?: string;
+  tags?: readonly string[];
   author: string;
   legacyAuthor?: string;
   category: string;
@@ -18,6 +23,7 @@ export type CategoryBook = {
   likes: string;
   image: string;
   status?: StoryStatus;
+  hasLockedEpisodes?: boolean;
   format?: "prose" | "chat";
 };
 
@@ -214,6 +220,12 @@ export const fanficFandomByCategory: Record<string, string> = {
   "โรแมนติกผู้ใหญ่": "Bridgerton",
   "อนิเมะผู้ใหญ่": "Attack on Titan",
 };
+
+export function formatCatalogFanficTitle(title: string, category: string) {
+  return /\([^()]+\)\s*$/.test(title)
+    ? title
+    : `${title} (${fanficFandomByCategory[category] ?? "Original Universe"})`;
+}
 
 const fanficStoryTitlesByCategory: Record<string, string[]> = {
   โรแมนติก: ["จดหมายที่ส่งไม่ถึงเธอ", "ฤดูรักบนชานชาลา", "บทเพลงของวันพรุ่งนี้", "คาเฟ่หลังฝนตก", "เงาสะท้อนของคำรัก", "คืนที่ดาวกลับมา", "เพื่อนบ้านคนโปรด", "ภาพถ่ายใบเดิม", "ระยะห่างระหว่างเรา"],
@@ -555,6 +567,12 @@ for (const books of Object.values(categoryBooks)) {
 }
 
 for (const book of chatSampleBooks) categoryBooks[book.category].push(book);
+
+categoryBooks["คอมเมดี้"].unshift({
+  title: lemonDemo.title, author: "ปลายหมึก", category: "คอมเมดี้", secondaryCategories: ["ชีวิตประจำวัน"], bookRating: "PG",
+  synopsis: "มะปรางตั้งโต๊ะน้ำมะนาว ปั้นดูเครื่องฉาย และใบตองวาดโปสเตอร์ชวนคนในซอยมาดูหนังที่ลานหลังหอสมุด พอคนดูทยอยมาถึง ทั้งสามถึงรู้ว่าปลั๊กตรงเวทีใช้ไม่ได้ พวกเขาจะหาอะไรให้คนที่มาถึงแล้วดูระหว่างรอได้บ้าง",
+  episodes: String(lemonPublishedChapters.length), views: "8.2K", likes: "237", image: lemonDemo.cover, status: "ongoing", hasLockedEpisodes: false, format: "chat",
+});
 
 for (const [category, books] of Object.entries(categoryBooks)) {
   categoryBooks[category] = books.map((book) => withStoryCover(withCatalogPenName(book)));

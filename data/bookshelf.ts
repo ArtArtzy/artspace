@@ -24,7 +24,8 @@ function resolveStoredEntry(value: unknown): BookshelfEntry | undefined {
     && typeof value.title === "string" && value.title.trim()
     && (value.mode === "novel" || value.mode === "fanfic" || value.mode === "cartoon")) {
     const title = value.title.trim();
-    return { title: findCatalogBook(title, value.mode)?.title ?? title, mode: value.mode };
+    const book = findCatalogBook(title, value.mode) ?? findCatalogBook(title);
+    return { title: book?.title ?? title, mode: book?.mode ?? value.mode };
   }
 }
 

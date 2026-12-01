@@ -18,11 +18,11 @@ type ReplyDraft = {
   identity: PostingIdentity;
 };
 
-type CommunityReplyFormProps =
+type CommunityReplyFormProps = { compact?: boolean } & (
   | { postSlug: string; comment?: { id: string; author: string }; formId?: never; storyAction?: never; onSave?: (reply: ReplyDraft) => Promise<void> }
-  | { postSlug?: never; comment?: { id: string; author: string }; formId: string; storyAction?: "comment" | "reply"; onSave: (reply: ReplyDraft) => Promise<void> };
+  | { postSlug?: never; comment?: { id: string; author: string }; formId: string; storyAction?: "comment" | "reply"; onSave: (reply: ReplyDraft) => Promise<void> });
 
-export default function CommunityReplyForm({ postSlug, comment, formId: replyFormId, storyAction, onSave }: CommunityReplyFormProps) {
+export default function CommunityReplyForm({ postSlug, comment, formId: replyFormId, storyAction, onSave, compact = false }: CommunityReplyFormProps) {
   const isLoggedIn = useHomeAuth();
   const { identity, profiles } = usePostingIdentity();
   const [body, setBody] = useState("");
@@ -79,8 +79,8 @@ export default function CommunityReplyForm({ postSlug, comment, formId: replyFor
   }
 
   return (
-    <Container className={comment ? "mt-ds-1 scroll-mt-24" : "scroll-mt-24 border-t border-arn-border pt-ds-4"} id={formId} aria-labelledby={comment ? undefined : `${formId}-title`}>
-      {!comment && <Heading className="text-ds-h3" id={`${formId}-title`}>{replyLabel}</Heading>}
+    <Container className={comment ? "mt-ds-1 scroll-mt-24" : compact ? "scroll-mt-28 rounded-ds-md border border-arn-border bg-arn-raised p-ds-3" : "scroll-mt-24 border-t border-arn-border pt-ds-4"} id={formId} aria-labelledby={comment ? undefined : `${formId}-title`}>
+      {!comment && <Heading className={compact ? "sr-only" : "text-ds-h3"} id={`${formId}-title`}>{replyLabel}</Heading>}
       {comment && canReply && (
         <button
           aria-controls={isOpen ? `${formId}-form` : undefined}
@@ -94,7 +94,7 @@ export default function CommunityReplyForm({ postSlug, comment, formId: replyFor
         </button>
       )}
       {showForm && (
-        <form aria-label={fieldLabel} className="mt-ds-3" id={`${formId}-form`} onSubmit={submit}>
+        <form aria-label={fieldLabel} className={compact ? undefined : "mt-ds-3"} id={`${formId}-form`} onSubmit={submit}>
           <fieldset className="min-w-0 space-y-ds-3" disabled={saving}>
             <CommunityPostingIdentity identity={identity} label={identityLabel} profiles={profiles} />
             <label className="sr-only" htmlFor={`${formId}-body`}>{fieldLabel}</label>

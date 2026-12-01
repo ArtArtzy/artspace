@@ -1,4 +1,12 @@
-import { cleanReaderBioMarkup, maxReaderBioImages, maxReaderBioLength, type ReaderBio, type ReaderBioImage } from "@/data/reader-preferences";
+import { cleanReaderBioMarkup, maxImageCaptionLength, maxReaderBioImages, maxReaderBioLength, type ReaderBio, type ReaderBioImage } from "@/data/reader-preferences";
+
+export function writerIntroductionDocument(value: string | ReaderBio | undefined): ReaderBio {
+  return typeof value === "object" ? value : { text: value ?? "", images: [] };
+}
+
+export function hasWriterIntroduction(value: ReaderBio) {
+  return Boolean(value.text.trim() || value.images.length);
+}
 
 export function readWriterSynopsis(value: unknown): ReaderBio | undefined {
   if (typeof value === "string") return { text: value, images: [] };
@@ -18,7 +26,8 @@ export function readWriterSynopsis(value: unknown): ReaderBio | undefined {
         || !/^data:image\/(?:webp|png|jpeg);base64,[a-z\d+/]+=*$/i.test(image.src)
         || !Number.isInteger(image.width) || image.width < 1 || image.width > 960
         || !Number.isInteger(image.height) || image.height < 1 || image.height > 960) return -1;
-      return images.push({ src: image.src, width: image.width, height: image.height }) - 1;
+      const caption = typeof image.caption === "string" ? image.caption.trim().slice(0, maxImageCaptionLength) : undefined;
+      return images.push({ src: image.src, width: image.width, height: image.height, caption: caption || undefined }) - 1;
     }, true);
   }
   return { text: documentValue.text, images, markup };

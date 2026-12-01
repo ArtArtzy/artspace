@@ -232,7 +232,7 @@
 @media (width < 1280px) {
   .workspace { grid-template-columns: minmax(0, 1fr); }
   .workspace:not(.withoutPanel) > .mainColumn { display: none; }
-  .publishPanel { width: 100%; max-width: 480px; min-width: 0; justify-self: center; scroll-margin-top: 16px; }
+  .publishPanel { width: 100%; max-width: 480px; min-width: 0; justify-self: center; }
   .statusTabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; overflow: visible; }
   .statusTabs button { min-height: 44px; padding: 8px 4px; gap: 6px; font-size: 13px; }
   .statusTabs .tabCount { min-width: 20px; padding: 1px 4px; }
